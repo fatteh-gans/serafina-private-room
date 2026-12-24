@@ -135,7 +135,7 @@ for(let i=0;i<5200;i++){const shade=70+Math.random()*75;grassCtx.fillStyle='rgba
 const grassTexture=new THREE.CanvasTexture(grassTextureCanvas);grassTexture.wrapS=grassTexture.wrapT=THREE.RepeatWrapping;grassTexture.repeat.set(24,24);grassTexture.colorSpace=THREE.SRGBColorSpace;
 const terrainMat=new THREE.MeshStandardMaterial({map:grassTexture,color:0xffffff,roughness:1});
 const ground=new THREE.Mesh(terrainGeo,terrainMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.04;scene.add(ground);
-const trail=new THREE.CatmullRomCurve3([new THREE.Vector3(0,.012,5),new THREE.Vector3(-3,.012,0),new THREE.Vector3(-1,.012,-7),new THREE.Vector3(5,.012,-14),new THREE.Vector3(2,.012,-23),new THREE.Vector3(9,.012,-34)]);
+const trail=new THREE.CatmullRomCurve3([[0,5],[-3,0],[-1,-7],[5,-14],[2,-23],[9,-34]].map(([x,z])=>new THREE.Vector3(x,terrainHeight(x,z)+.025,z)));
 const trailMesh=new THREE.Mesh(new THREE.TubeGeometry(trail,90,1.35,8,false),pathMat);trailMesh.position.y=-.01;trailMesh.scale.y=.012;scene.add(trailMesh);
 function tree(x,z,scale=1,variant=0){
  const g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);g.scale.setScalar(scale);scene.add(g);
@@ -155,7 +155,7 @@ for(let i=0;i<18;i++){const h=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),hi
 function ribbonFromCurve(curve,width,material,yOffset=0){
  const points=curve.getPoints(180),verts=[],uv=[],indices=[];
  for(let i=0;i<points.length;i++){
-  const p=points[i],t=curve.getTangentAt(i/(points.length-1)).normalize();
+  const p=points[i],t=curve.getTangentAt(i/(points.length-1)).normalize();p.y=terrainHeight(p.x,p.z);
   const side=new THREE.Vector3(-t.z,0,t.x).normalize();
   const a=p.clone().addScaledVector(side,width*.5);const b=p.clone().addScaledVector(side,-width*.5);
   a.y+=yOffset;b.y+=yOffset;verts.push(a.x,a.y,a.z,b.x,b.y,b.z);uv.push(0,i/12,1,i/12);
@@ -218,7 +218,7 @@ function house(x,z,s=1,variant=0){
  return g;
 }
 house(17,-17,1.05,0);house(25,-14,.82,1);house(18,-25,.76,2);house(31,-23,.92,3);house(9,-22,.68,1);
-const villagePath=new THREE.CatmullRomCurve3([new THREE.Vector3(8,.03,-10),new THREE.Vector3(14,.03,-14),new THREE.Vector3(19,.03,-18),new THREE.Vector3(26,.03,-22),new THREE.Vector3(33,.03,-27)]);
+const villagePath=new THREE.CatmullRomCurve3([[8,-10],[14,-14],[19,-18],[26,-22],[33,-27]].map(([x,z])=>new THREE.Vector3(x,terrainHeight(x,z)+.025,z)));
 const villageRoadMat=mat(0xa99470);ribbonFromCurve(villagePath,2.8,villageRoadMat,.015);
 // Fence sections, gates and warm lantern posts.
 function fence(x,z,length,angle=0){const g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);g.rotation.y=angle;scene.add(g);for(let i=0;i<=length;i++){const px=x+Math.cos(angle)*(-length*.5+i),pz=z-Math.sin(angle)*(-length*.5+i);addSolidCircle(px,pz,.17);box(.13,1.05,.13,railMat,-length*.5+i,.52,0,g);if(i<length){box(1,.13,.13,woodDeck,-length*.5+i+.5,.78,0,g);box(1,.13,.13,woodDeck,-length*.5+i+.5,.35,0,g);}}}
