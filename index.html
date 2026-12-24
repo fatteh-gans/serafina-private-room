@@ -138,16 +138,16 @@ const ground=new THREE.Mesh(terrainGeo,terrainMat);ground.rotation.x=-Math.PI/2;
 const trail=new THREE.CatmullRomCurve3([new THREE.Vector3(0,.012,5),new THREE.Vector3(-3,.012,0),new THREE.Vector3(-1,.012,-7),new THREE.Vector3(5,.012,-14),new THREE.Vector3(2,.012,-23),new THREE.Vector3(9,.012,-34)]);
 const trailMesh=new THREE.Mesh(new THREE.TubeGeometry(trail,90,1.35,8,false),pathMat);trailMesh.position.y=-.01;trailMesh.scale.y=.012;scene.add(trailMesh);
 function tree(x,z,scale=1,variant=0){
- const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
+ const g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);g.scale.setScalar(scale);scene.add(g);
  addSolidCircle(x,z,.48*scale);
  cyl(.22,.34,2.2,trunk,0,1.1,0,g);
  if(variant%2===0){for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.ConeGeometry(1.15-i*.19,1.8,8),leafMats[(variant+i)%leafMats.length]);crown.position.y=2.05+i*.78;g.add(crown)}}
  else{const crown=new THREE.Mesh(new THREE.SphereGeometry(1.25,10,8),leafMats[variant%leafMats.length]);crown.position.y=3.1;crown.scale.set(1,1.15,1);g.add(crown)}
 }
-function rock(x,z,scale=1){const o=new THREE.Mesh(new THREE.DodecahedronGeometry(.65,0),rockMat);o.position.set(x,.28*scale,z);o.scale.set(scale,scale*.7,scale*1.15);o.rotation.set(.2,x*.13,z*.11);scene.add(o);addSolidCircle(x,z,.58*scale)}
+function rock(x,z,scale=1){const o=new THREE.Mesh(new THREE.DodecahedronGeometry(.65,0),rockMat);o.position.set(x,terrainHeight(x,z)+.28*scale,z);o.scale.set(scale,scale*.7,scale*1.15);o.rotation.set(.2,x*.13,z*.11);scene.add(o);addSolidCircle(x,z,.58*scale)}
 for(let i=0;i<95;i++){const angle=i*2.399,rad=13+Math.sqrt(i)*3.25,x=Math.cos(angle)*rad,z=Math.sin(angle)*rad;if(Math.abs(x)<5&&z>-8&&z<8)continue;tree(x,z,.72+(i%5)*.13,i%6)}
 for(let i=0;i<36;i++){const x=Math.sin(i*12.3)*18,z=Math.cos(i*7.7)*22;rock(x,z,.55+(i%4)*.22)}
-for(let i=0;i<100;i++){const x=Math.sin(i*8.13)*22,z=Math.cos(i*4.71)*26;if(Math.abs(x)<2.5&&z>-7&&z<7)continue;const bush=new THREE.Mesh(new THREE.SphereGeometry(.24+(i%3)*.08,8,6),leafMats[i%3]);bush.position.set(x,.18,z);bush.scale.y=.7;scene.add(bush);addSolidCircle(x,z,.28+(i%3)*.08)}
+for(let i=0;i<100;i++){const x=Math.sin(i*8.13)*22,z=Math.cos(i*4.71)*26;if(Math.abs(x)<2.5&&z>-7&&z<7)continue;const bush=new THREE.Mesh(new THREE.SphereGeometry(.24+(i%3)*.08,8,6),leafMats[i%3]);bush.position.set(x,terrainHeight(x,z)+.18,z);bush.scale.y=.7;scene.add(bush);addSolidCircle(x,z,.28+(i%3)*.08)}
 const hillMat=mat(0x668c5a);
 for(let i=0;i<18;i++){const h=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),hillMat);h.scale.set(7+(i%4)*2,2.5+(i%3),5+(i%5));h.position.set(Math.sin(i*2.4)*48,-1.2,Math.cos(i*1.7)*48);scene.add(h)}
 
@@ -191,7 +191,7 @@ const wallMats=[mat(0xd0b991),mat(0xb7a17e),mat(0xc8c1a7),mat(0x9f987d)];
 const roofMats=[mat(0x65443a),mat(0x485b53),mat(0x765044)];
 const timber=mat(0x55402e),glass= new THREE.MeshStandardMaterial({color:0x91b7c2,roughness:.22,metalness:.1}),doorMat=mat(0x49372b);
 function house(x,z,s=1,variant=0){
- const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g);
+ const g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);g.scale.setScalar(s);scene.add(g);
  addSolidCircle(x,z,2.55*s);
  const w=3.8,h=2.55,d=3.3;
  box(w,h,d,wallMats[variant%wallMats.length],0,h/2,0,g);
@@ -221,13 +221,13 @@ house(17,-17,1.05,0);house(25,-14,.82,1);house(18,-25,.76,2);house(31,-23,.92,3)
 const villagePath=new THREE.CatmullRomCurve3([new THREE.Vector3(8,.03,-10),new THREE.Vector3(14,.03,-14),new THREE.Vector3(19,.03,-18),new THREE.Vector3(26,.03,-22),new THREE.Vector3(33,.03,-27)]);
 const villageRoadMat=mat(0xa99470);ribbonFromCurve(villagePath,2.8,villageRoadMat,.015);
 // Fence sections, gates and warm lantern posts.
-function fence(x,z,length,angle=0){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=angle;scene.add(g);for(let i=0;i<=length;i++){const px=x+Math.cos(angle)*(-length*.5+i),pz=z-Math.sin(angle)*(-length*.5+i);addSolidCircle(px,pz,.17);box(.13,1.05,.13,railMat,-length*.5+i,.52,0,g);if(i<length){box(1,.13,.13,woodDeck,-length*.5+i+.5,.78,0,g);box(1,.13,.13,woodDeck,-length*.5+i+.5,.35,0,g);}}}
+function fence(x,z,length,angle=0){const g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);g.rotation.y=angle;scene.add(g);for(let i=0;i<=length;i++){const px=x+Math.cos(angle)*(-length*.5+i),pz=z-Math.sin(angle)*(-length*.5+i);addSolidCircle(px,pz,.17);box(.13,1.05,.13,railMat,-length*.5+i,.52,0,g);if(i<length){box(1,.13,.13,woodDeck,-length*.5+i+.5,.78,0,g);box(1,.13,.13,woodDeck,-length*.5+i+.5,.35,0,g);}}}
 fence(14,-12,7,.2);fence(29,-12,8,-.2);fence(13,-28,7,-.1);
-function lantern(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyl(.09,.12,2.3,railMat,0,1.15,0,g);box(.5,.08,.5,timber,0,2.35,0,g);const glow=new THREE.Mesh(new THREE.BoxGeometry(.27,.42,.27),new THREE.MeshBasicMaterial({color:0xffd58a}));glow.position.y=2.08;g.add(glow);const light=new THREE.PointLight(0xffc879,.8,7);light.position.y=2.1;g.add(light);}
+function lantern(x,z){const g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);scene.add(g);cyl(.09,.12,2.3,railMat,0,1.15,0,g);box(.5,.08,.5,timber,0,2.35,0,g);const glow=new THREE.Mesh(new THREE.BoxGeometry(.27,.42,.27),new THREE.MeshBasicMaterial({color:0xffd58a}));glow.position.y=2.08;g.add(glow);const light=new THREE.PointLight(0xffc879,.8,7);light.position.y=2.1;g.add(light);}
 lantern(14,-14);lantern(27,-18);lantern(19,-26);
 // More organic broadleaf trees: clustered crowns, visible branches and varied foliage.
 function broadTree(x,z,s=1,seed=0){
- const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g);
+ const g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);g.scale.setScalar(s);scene.add(g);
  addSolidCircle(x,z,.48*s);
  cyl(.2,.36,2.8,trunk,0,1.4,0,g);
  for(let k=0;k<4;k++){const branch=cyl(.075,.13,1.25,trunk,0,2.15,0,g);branch.rotation.z=(k%2?1:-1)*(.42+k*.08);branch.rotation.x=(k-1.5)*.17;branch.position.x=(k%2?1:-1)*.35;branch.position.y=2.25;}
@@ -239,7 +239,7 @@ const flowerMats=[mat(0xf0d7d0),mat(0xe8d98d),mat(0xd9c8ef)];
 for(let i=0;i<170;i++){
  const x=Math.sin(i*19.13)*28,z=Math.cos(i*7.31)*34;
  if(Math.abs(x)<3&&z>-12&&z<8)continue;
- const tuft=new THREE.Group();tuft.position.set(x,.02,z);scene.add(tuft);
+ const tuft=new THREE.Group();tuft.position.set(x,terrainHeight(x,z)+.02,z);scene.add(tuft);
  for(let k=0;k<3;k++){const blade=new THREE.Mesh(new THREE.ConeGeometry(.035,.34,4),mat(0x47733b));blade.position.set((k-1)*.08,.17,0);blade.rotation.z=(k-1)*.24;tuft.add(blade);}
  if(i%5===0){const bloom=new THREE.Mesh(new THREE.SphereGeometry(.09,7,6),flowerMats[i%3]);bloom.position.y=.34;tuft.add(bloom);}
 }
@@ -280,7 +280,7 @@ loader.load(IDLE_VRMA_URL,animationGltf=>{
 function say(message){reply.textContent=message}
 window.mood=name=>{moodName=name;moodUntil=performance.now()+6500;const labels={happy:'Ceria',relaxed:'Santai',surprised:'Terkejut',sad:'Sedih'};say('Ekspresi Serafina: '+(labels[name]||'normal')+'.');};
 window.toggleChat=()=>document.querySelector('#chatPanel').classList.toggle('open');
-window.act=name=>{if(idleAction&&name!=='crouch'&&name!=='walk'&&name!=='run')idleAction.fadeOut(.18);else if(idleAction&&(name==='crouch'||name==='walk'||name==='run'))idleAction.reset().fadeIn(.18).play();active=name;actionStarted=performance.now();actionUntil=actionStarted+({headpat:1600,highfive:1700,shoulder:1400,jump:850,somersault:1800,prone:600000,crouch:600000,lie:5000,crawl:4500,kneel:3500,wave:2200,walk:3000,run:2500,sit:3500,bow:1800,clap:1800,spin:1800,dance:4200,point:1800,reset:700}[name]||2200);if(name==='reset'&&vrm){vrm.scene.position.set(0,0,0);vrm.scene.rotation.set(0,Math.PI,0)}const lines={headpat:'Serafina tersenyum saat kepalanya dielus. 💜',highfive:'Serafina membalas tos! 🙌',shoulder:'Serafina menoleh saat bahunya disentuh.',torso:'Serafina sedikit mundur dan tersenyum.',armtap:'Serafina menggerakkan lengannya.',foot:'Serafina melihat ke arah kakinya.',jump:'Serafina melompat! ✨',somersault:'Serafina mencoba salto! 🤸',prone:'Serafina tengkurap.',crouch:'Serafina jongkok.',lie:'Serafina rebahan.',crawl:'Serafina merangkak.',kneel:'Serafina berlutut.',point:'Serafina menunjuk.',wave:'Serafina melambaikan tangan 👋',happy:'Serafina tersenyum 😊',nod:'Serafina mengangguk 🙂',tilt:'Serafina memiringkan kepala 🤔',dance:'Serafina mulai menari 💃',walk:'Serafina berjalan 🚶',run:'Serafina berlari 🏃',sit:'Serafina duduk 🪑',bow:'Serafina membungkuk 🙇',clap:'Serafina bertepuk tangan 👏',spin:'Serafina berputar 💫',reset:'Serafina kembali normal.'};say(lines[name]||'Serafina merespons.')};
+window.act=name=>{if(idleAction&&name!=='crouch'&&name!=='walk'&&name!=='run')idleAction.fadeOut(.18);else if(idleAction&&(name==='crouch'||name==='walk'||name==='run'))idleAction.reset().fadeIn(.18).play();active=name;actionStarted=performance.now();actionUntil=actionStarted+({headpat:1600,highfive:1700,shoulder:1400,jump:850,somersault:1800,prone:600000,crouch:600000,lie:5000,crawl:4500,kneel:3500,wave:2200,walk:3000,run:2500,sit:3500,bow:1800,clap:1800,spin:1800,dance:4200,point:1800,reset:700}[name]||2200);if(name==='reset'&&vrm){vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);vrm.scene.rotation.x=0;vrm.scene.rotation.z=0;}const lines={headpat:'Serafina tersenyum saat kepalanya dielus. 💜',highfive:'Serafina membalas tos! 🙌',shoulder:'Serafina menoleh saat bahunya disentuh.',torso:'Serafina sedikit mundur dan tersenyum.',armtap:'Serafina menggerakkan lengannya.',foot:'Serafina melihat ke arah kakinya.',jump:'Serafina melompat! ✨',somersault:'Serafina mencoba salto! 🤸',prone:'Serafina tengkurap.',crouch:'Serafina jongkok.',lie:'Serafina rebahan.',crawl:'Serafina merangkak.',kneel:'Serafina berlutut.',point:'Serafina menunjuk.',wave:'Serafina melambaikan tangan 👋',happy:'Serafina tersenyum 😊',nod:'Serafina mengangguk 🙂',tilt:'Serafina memiringkan kepala 🤔',dance:'Serafina mulai menari 💃',walk:'Serafina berjalan 🚶',run:'Serafina berlari 🏃',sit:'Serafina duduk 🪑',bow:'Serafina membungkuk 🙇',clap:'Serafina bertepuk tangan 👏',spin:'Serafina berputar 💫',reset:'Serafina kembali normal.'};say(lines[name]||'Serafina merespons.')};
 function detectAction(text){const s=text.toLowerCase();if(/salto|jungkir balik|somersault/.test(s))return'somersault';if(/tengkurap|telungkup|tiarap/.test(s))return'prone';if(/rebahan|berbaring|tiduran|telentang/.test(s))return'lie';if(/merangkak|merayap/.test(s))return'crawl';if(/berlutut|lutut ke lantai/.test(s))return'kneel';if(/menunjuk|tunjuk/.test(s))return'point';if(/loncat|melompat|lompat/.test(s))return'jump';if(/dadah|lambaikan|melambai/.test(s))return'wave';if(/jalan|berjalan/.test(s))return'walk';if(/lari|berlari/.test(s))return'run';if(/duduk/.test(s))return'sit';if(/berdiri|bangun/.test(s))return'stand';if(/bungkuk|membungkuk|hormat/.test(s))return'bow';if(/tepuk tangan|bertepuk/.test(s))return'clap';if(/putar|berputar|spin/.test(s))return'spin';if(/nari|menari|dance/.test(s))return'dance';if(/senyum|tersenyum/.test(s))return'happy';if(/angguk|mengangguk/.test(s))return'nod';if(/miringkan kepala/.test(s))return'tilt';if(/normal|diam|berhenti|reset/.test(s))return'reset';return null}
 async function askAI(message){
  const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history:chatHistory.slice(-12)})});
@@ -340,8 +340,8 @@ function moveStick(e){
 function endStick(){stickPointer=null;joystick={x:0,y:0};moving=false;stick.style.transform='translate(0,0)'}
 stickBase.addEventListener('pointerup',endStick);stickBase.addEventListener('pointercancel',endStick);
 window.setSprint=value=>{sprinting=!!value;document.querySelector('#runBtn')?.classList.toggle('active',sprinting)};
-window.setPose=name=>{poseHold=name;act(name);document.querySelector('#crouchBtn').classList.add('active')};
-window.releasePose=name=>{if(poseHold===name){poseHold='';document.querySelector('#crouchBtn').classList.remove('active');act('reset')}};
+window.setPose=name=>{if(poseHold===name)return;poseHold=name;act(name);document.querySelector('#crouchBtn').classList.add('active')};
+window.releasePose=name=>{if(poseHold===name){poseHold='';document.querySelector('#crouchBtn').classList.remove('active');if(active===name)act('reset')}};
 window.togglePose=name=>{if(active===name){act('reset');document.querySelector('#proneBtn').classList.remove('active')}else{act(name);document.querySelector('#proneBtn').classList.add('active')}};
 window.jumpCharacter=()=>{act('jump');};
 window.resetCharacter=()=>{sprinting=false;document.querySelector('#runBtn')?.classList.remove('active');poseHold='';document.querySelector('#crouchBtn').classList.remove('active');document.querySelector('#proneBtn').classList.remove('active');act('reset')};
@@ -350,13 +350,13 @@ function animate(){
  requestAnimationFrame(animate);
  const dt=clock.getDelta(),now=performance.now(),t=now/1000,inputStrength=Math.min(1,Math.hypot(joystick.x,joystick.y));
   if(moving)gaitPhase+=dt*(4.2+inputStrength*3.8)*(sprinting?1.35:1);
- if(vrm&&active!=='jump'&&active!=='somersault'&&active!=='prone'&&active!=='lie'){
+ if(vrm&&active!=='jump'&&active!=='somersault'){
   const floorY=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);
   vrm.scene.position.y=THREE.MathUtils.lerp(vrm.scene.position.y,floorY,Math.min(1,dt*14));
  }
  if(vrm){
-  if(!moving&&active==='walk'){active='';actionUntil=0;if(idleAction)idleAction.reset().fadeIn(.25).play();vrm.scene.position.y=0;}
-  if(moving&&active!=='prone'&&active!=='lie'){
+  if(!moving&&active==='walk'){active='';actionUntil=0;if(idleAction)idleAction.reset().fadeIn(.25).play();vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);}
+  if(moving){
    if(active!=='crouch'&&active!=='walk'&&active!=='run'){active='walk';actionStarted=now;actionUntil=now+600000;if(idleAction)idleAction.reset().fadeIn(.15).play();}
    // Arah gerak mengikuti arah kamera di bidang horizontal, bukan camera.rotation.y.
    const cameraForward=new THREE.Vector3();
@@ -410,10 +410,10 @@ function animate(){
    if(active==='foot'&&head)head.rotation.x-=.1*fade;
    if(active==='jump')vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z)+Math.sin(progress*Math.PI)*.62;
    if(active==='somersault'){vrm.scene.position.y=.12+Math.sin(progress*Math.PI)*.65;vrm.scene.rotation.x=progress*Math.PI*2;}
-   if(active==='prone'){vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z)+.82;vrm.scene.rotation.x=-Math.PI/2;}
-   if(active==='crouch'){if(rightLeg)rightLeg.rotation.x-=.48*fade;if(leftLeg)leftLeg.rotation.x-=.48*fade;if(rightKnee)rightKnee.rotation.x+=.92*fade;if(leftKnee)leftKnee.rotation.x+=.92*fade;if(hips)hips.rotation.x+=.10*fade;vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z)-.12*fade;}
-   if(active==='lie'){vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z)+.82;vrm.scene.rotation.x=Math.PI/2;}
-   if(active==='crawl'){vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z)+.16;vrm.scene.rotation.x=-.42;if(rightLeg)rightLeg.rotation.x=Math.sin(t*7)*.35;if(leftLeg)leftLeg.rotation.x=-Math.sin(t*7)*.35;}
+   if(active==='prone'){vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);vrm.scene.rotation.x=0;if(hips)hips.rotation.x-=.18*fade;if(spine)spine.rotation.x-=.24*fade;if(rightLeg)rightLeg.rotation.x-=.32*fade;if(leftLeg)leftLeg.rotation.x-=.32*fade;}
+   if(active==='crouch'){if(rightLeg)rightLeg.rotation.x-=.48*fade;if(leftLeg)leftLeg.rotation.x-=.48*fade;if(rightKnee)rightKnee.rotation.x+=.92*fade;if(leftKnee)leftKnee.rotation.x+=.92*fade;if(hips)hips.rotation.x+=.10*fade;vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);}
+   if(active==='lie'){vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);vrm.scene.rotation.x=0;if(hips)hips.rotation.x+=.55*fade;if(spine)spine.rotation.x+=.32*fade;}
+   if(active==='crawl'){vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);vrm.scene.rotation.x=0;if(rightLeg)rightLeg.rotation.x=Math.sin(t*7)*.35;if(leftLeg)leftLeg.rotation.x=-Math.sin(t*7)*.35;}
    if(active==='kneel'){if(rightLeg)rightLeg.rotation.x-=.85*fade;if(leftLeg)leftLeg.rotation.x-=.85*fade;}
    if(active==='point'&&rightArm)rightArm.rotation.z-=.9*fade;
    if(active==='walk'||active==='run'){
@@ -442,7 +442,7 @@ function animate(){
    }
   }else{
    if(active){active='';if(idleAction){idleAction.reset();idleAction.fadeIn(.45).play();}}
-   vrm.scene.position.y=0;vrm.scene.rotation.x=0;
+   vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);vrm.scene.rotation.x=0;
    if(vrm.expressionManager?.getExpression('happy'))vrm.expressionManager.setValue('happy',0);
   }
  }
