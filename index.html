@@ -73,7 +73,7 @@ const IDLE_VRMA_URL='https://raw.githubusercontent.com/pixiv/ChatVRM/main/public
 const host=document.querySelector('#scene'),status=document.querySelector('#status'),reply=document.querySelector('#reply');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9e8);scene.fog=new THREE.Fog(0x9bc9e8,32,105);
 const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,100);camera.position.set(0,2.8,7.5);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.appendChild(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.05,0);controls.enableDamping=true;controls.minDistance=2.5;controls.maxDistance=18;controls.maxPolarAngle=Math.PI*.48;
 const touchRay=new THREE.Raycaster(),touchPoint=new THREE.Vector2();
 let touchStart=null;
@@ -98,7 +98,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
 });
 
 scene.add(new THREE.HemisphereLight(0xe4f4ff,0x526b3e,2.1));
-const sun=new THREE.DirectionalLight(0xfff1cf,2.5);sun.position.set(-18,32,12);scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff1cf,2.5);sun.position.set(-18,32,12);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;sun.shadow.camera.near=.5;sun.shadow.camera.far=110;sun.shadow.bias=-.00018;scene.add(sun);
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 function box(w,h,d,material,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);parent.add(o);return o}
 function cyl(rt,rb,h,material,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),material);o.position.set(x,y,z);parent.add(o);return o}
@@ -108,7 +108,9 @@ const terrainGeo=new THREE.PlaneGeometry(220,220,180,180);
 const terrainPos=terrainGeo.attributes.position;
 for(let i=0;i<terrainPos.count;i++){
  const x=terrainPos.getX(i),z=-terrainPos.getY(i);
- const h=Math.sin(x*.075)*.42+Math.cos(z*.061)*.34+Math.sin((x+z)*.035)*.58;
+ const raw=Math.sin(x*.075)*.42+Math.cos(z*.061)*.34+Math.sin((x+z)*.035)*.58;
+ const riverFlatten=THREE.MathUtils.clamp(1-Math.abs(x+z+13)/7,0,1);
+ const h=THREE.MathUtils.lerp(raw,-.075,riverFlatten);
  terrainPos.setZ(i,h);
 }
 terrainGeo.computeVertexNormals();
@@ -422,6 +424,7 @@ function animate(){
  renderer.render(scene,camera);
 }
 
+scene.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;}});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 animate();
 </script>
