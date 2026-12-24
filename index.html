@@ -106,6 +106,18 @@ const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({colo
 function box(w,h,d,material,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);parent.add(o);return o}
 function cyl(rt,rb,h,material,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),material);o.position.set(x,y,z);parent.add(o);return o}
 const grass=mat(0x477b45),pathMat=mat(0xb8a078),trunk=mat(0x65452d),leafMats=[mat(0x286b45),mat(0x367c49),mat(0x4c8a4c)],rockMat=mat(0x777d78);
+const solidCircles=[];
+function addSolidCircle(x,z,r){solidCircles.push({x,z,r});}
+function terrainHeight(x,z){
+ const raw=Math.sin(x*.075)*.42+Math.cos(z*.061)*.34+Math.sin((x+z)*.035)*.58;
+ const riverFlatten=THREE.MathUtils.clamp(1-Math.abs(x+z+13)/7,0,1);
+ return THREE.MathUtils.lerp(raw,-.075,riverFlatten)-.04;
+}
+const PLAYER_RADIUS=.34;
+function canStandAt(x,z){
+ for(const o of solidCircles){const dx=x-o.x,dz=z-o.z,min=PLAYER_RADIUS+o.r;if(dx*dx+dz*dz<min*min)return false;}
+ return true;
+}
 // Terrain bersegmen dengan kontur bukit lembut agar dunia tidak terlihat seperti lantai datar.
 const terrainGeo=new THREE.PlaneGeometry(220,220,180,180);
 const terrainPos=terrainGeo.attributes.position;
@@ -313,18 +325,6 @@ window.listen=()=>{
  recognition.start();
 };
 document.querySelector('#cmd').addEventListener('keydown',event=>{if(event.key==='Enter')send()});
-const solidCircles=[];
-function addSolidCircle(x,z,r){solidCircles.push({x,z,r});}
-function terrainHeight(x,z){
- const raw=Math.sin(x*.075)*.42+Math.cos(z*.061)*.34+Math.sin((x+z)*.035)*.58;
- const riverFlatten=THREE.MathUtils.clamp(1-Math.abs(x+z+13)/7,0,1);
- return THREE.MathUtils.lerp(raw,-.075,riverFlatten)-.04;
-}
-const PLAYER_RADIUS=.34;
-function canStandAt(x,z){
- for(const o of solidCircles){const dx=x-o.x,dz=z-o.z,min=PLAYER_RADIUS+o.r;if(dx*dx+dz*dz<min*min)return false;}
- return true;
-}
 let joystick={x:0,y:0},moving=false,poseHold='',gaitPhase=0,sprinting=false;
 const stickBase=document.querySelector('#stickBase'),stick=document.querySelector('#stick');
 let stickPointer=null;
