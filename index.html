@@ -151,7 +151,7 @@ function roomBuild(){
 }
 roomBuild();
 
-let vrm=null,mixer=null,idleAction=null,head=null,hips=null,spine=null,chest=null,neck=null,leftEye=null,rightEye=null,baseSpine=null,baseChest=null,baseHips=null,baseNeck=null,rightArm=null,leftArm=null,rightElbow=null,leftElbow=null,rightLeg=null,leftLeg=null,baseHead=null,baseRightArm=null,baseLeftArm=null,baseRightElbow=null,baseLeftElbow=null,actionUntil=0,actionStarted=0,active='',chatHistory=[],talking=false,mouthUntil=0;
+let vrm=null,mixer=null,idleAction=null,head=null,hips=null,spine=null,chest=null,neck=null,leftEye=null,rightEye=null,baseSpine=null,baseChest=null,baseHips=null,baseNeck=null,rightArm=null,leftArm=null,rightElbow=null,leftElbow=null,rightLeg=null,leftLeg=null,rightKnee=null,leftKnee=null,baseHead=null,baseRightArm=null,baseLeftArm=null,baseRightElbow=null,baseLeftElbow=null,actionUntil=0,actionStarted=0,active='',chatHistory=[],talking=false,mouthUntil=0;
 const loader=new GLTFLoader();loader.crossOrigin='anonymous';loader.register(parser=>new VRMLoaderPlugin(parser));loader.register(parser=>new VRMAnimationLoaderPlugin(parser));
 status.textContent='Mengunduh Serafina…';
 loader.load(MODEL_URL,gltf=>{
@@ -161,7 +161,7 @@ if(VRMUtils.combineSkeletons)VRMUtils.combineSkeletons(gltf.scene);
 vrm.scene.rotation.y=Math.PI;scene.add(vrm.scene);
 const humanoid=vrm.humanoid;
 
-head=humanoid?.getNormalizedBoneNode('head');hips=humanoid?.getNormalizedBoneNode('hips');spine=humanoid?.getNormalizedBoneNode('spine');chest=humanoid?.getNormalizedBoneNode('chest');neck=humanoid?.getNormalizedBoneNode('neck');leftEye=humanoid?.getNormalizedBoneNode('leftEye');rightEye=humanoid?.getNormalizedBoneNode('rightEye');if(spine)baseSpine=spine.rotation.clone();if(chest)baseChest=chest.rotation.clone();if(hips)baseHips=hips.rotation.clone();if(neck)baseNeck=neck.rotation.clone();rightLeg=humanoid?.getNormalizedBoneNode('rightUpperLeg');leftLeg=humanoid?.getNormalizedBoneNode('leftUpperLeg');rightArm=humanoid?.getNormalizedBoneNode('rightUpperArm');leftArm=humanoid?.getNormalizedBoneNode('leftUpperArm');rightElbow=humanoid?.getNormalizedBoneNode('rightLowerArm');leftElbow=humanoid?.getNormalizedBoneNode('leftLowerArm');if(head)baseHead=head.rotation.clone();if(rightArm)baseRightArm=rightArm.rotation.clone();if(leftArm)baseLeftArm=leftArm.rotation.clone();if(rightElbow)baseRightElbow=rightElbow.rotation.clone();if(leftElbow)baseLeftElbow=leftElbow.rotation.clone();
+head=humanoid?.getNormalizedBoneNode('head');hips=humanoid?.getNormalizedBoneNode('hips');spine=humanoid?.getNormalizedBoneNode('spine');chest=humanoid?.getNormalizedBoneNode('chest');neck=humanoid?.getNormalizedBoneNode('neck');leftEye=humanoid?.getNormalizedBoneNode('leftEye');rightEye=humanoid?.getNormalizedBoneNode('rightEye');if(spine)baseSpine=spine.rotation.clone();if(chest)baseChest=chest.rotation.clone();if(hips)baseHips=hips.rotation.clone();if(neck)baseNeck=neck.rotation.clone();rightLeg=humanoid?.getNormalizedBoneNode('rightUpperLeg');leftLeg=humanoid?.getNormalizedBoneNode('leftUpperLeg');rightKnee=humanoid?.getNormalizedBoneNode('rightLowerLeg');leftKnee=humanoid?.getNormalizedBoneNode('leftLowerLeg');rightArm=humanoid?.getNormalizedBoneNode('rightUpperArm');leftArm=humanoid?.getNormalizedBoneNode('leftUpperArm');rightElbow=humanoid?.getNormalizedBoneNode('rightLowerArm');leftElbow=humanoid?.getNormalizedBoneNode('leftLowerArm');if(head)baseHead=head.rotation.clone();if(rightArm)baseRightArm=rightArm.rotation.clone();if(leftArm)baseLeftArm=leftArm.rotation.clone();if(rightElbow)baseRightElbow=rightElbow.rotation.clone();if(leftElbow)baseLeftElbow=leftElbow.rotation.clone();
 if(vrm.lookAt){const lookProxy=new VRMLookAtQuaternionProxy(vrm.lookAt);lookProxy.name='lookAtQuaternionProxy';vrm.scene.add(lookProxy);}
 status.textContent='Memuat animasi natural…';
 loader.load(IDLE_VRMA_URL,animationGltf=>{
@@ -180,7 +180,7 @@ loader.load(IDLE_VRMA_URL,animationGltf=>{
 },undefined,error=>{console.error(error);status.textContent='Model gagal dimuat';reply.textContent='Gagal memuat VRM. Periksa koneksi dan akses file Raw GitHub.'});
 function say(message){reply.textContent=message}
 window.toggleChat=()=>document.querySelector('#chatPanel').classList.toggle('open');
-window.act=name=>{if(idleAction)idleAction.fadeOut(.18);active=name;actionStarted=performance.now();actionUntil=actionStarted+({headpat:1600,highfive:1700,shoulder:1400,jump:850,somersault:1800,prone:600000,crouch:600000,lie:5000,crawl:4500,kneel:3500,wave:2200,walk:3000,run:2500,sit:3500,bow:1800,clap:1800,spin:1800,dance:4200,point:1800,reset:700}[name]||2200);if(name==='reset'&&vrm){vrm.scene.position.set(0,0,0);vrm.scene.rotation.set(0,Math.PI,0)}const lines={headpat:'Serafina tersenyum saat kepalanya dielus. 💜',highfive:'Serafina membalas tos! 🙌',shoulder:'Serafina menoleh saat bahunya disentuh.',torso:'Serafina sedikit mundur dan tersenyum.',armtap:'Serafina menggerakkan lengannya.',foot:'Serafina melihat ke arah kakinya.',jump:'Serafina melompat! ✨',somersault:'Serafina mencoba salto! 🤸',prone:'Serafina tengkurap.',crouch:'Serafina jongkok.',lie:'Serafina rebahan.',crawl:'Serafina merangkak.',kneel:'Serafina berlutut.',point:'Serafina menunjuk.',wave:'Serafina melambaikan tangan 👋',happy:'Serafina tersenyum 😊',nod:'Serafina mengangguk 🙂',tilt:'Serafina memiringkan kepala 🤔',dance:'Serafina mulai menari 💃',walk:'Serafina berjalan 🚶',run:'Serafina berlari 🏃',sit:'Serafina duduk 🪑',bow:'Serafina membungkuk 🙇',clap:'Serafina bertepuk tangan 👏',spin:'Serafina berputar 💫',reset:'Serafina kembali normal.'};say(lines[name]||'Serafina merespons.')};
+window.act=name=>{if(idleAction&&name!=='crouch'&&name!=='walk'&&name!=='run')idleAction.fadeOut(.18);else if(idleAction&&(name==='crouch'||name==='walk'||name==='run'))idleAction.reset().fadeIn(.18).play();active=name;actionStarted=performance.now();actionUntil=actionStarted+({headpat:1600,highfive:1700,shoulder:1400,jump:850,somersault:1800,prone:600000,crouch:600000,lie:5000,crawl:4500,kneel:3500,wave:2200,walk:3000,run:2500,sit:3500,bow:1800,clap:1800,spin:1800,dance:4200,point:1800,reset:700}[name]||2200);if(name==='reset'&&vrm){vrm.scene.position.set(0,0,0);vrm.scene.rotation.set(0,Math.PI,0)}const lines={headpat:'Serafina tersenyum saat kepalanya dielus. 💜',highfive:'Serafina membalas tos! 🙌',shoulder:'Serafina menoleh saat bahunya disentuh.',torso:'Serafina sedikit mundur dan tersenyum.',armtap:'Serafina menggerakkan lengannya.',foot:'Serafina melihat ke arah kakinya.',jump:'Serafina melompat! ✨',somersault:'Serafina mencoba salto! 🤸',prone:'Serafina tengkurap.',crouch:'Serafina jongkok.',lie:'Serafina rebahan.',crawl:'Serafina merangkak.',kneel:'Serafina berlutut.',point:'Serafina menunjuk.',wave:'Serafina melambaikan tangan 👋',happy:'Serafina tersenyum 😊',nod:'Serafina mengangguk 🙂',tilt:'Serafina memiringkan kepala 🤔',dance:'Serafina mulai menari 💃',walk:'Serafina berjalan 🚶',run:'Serafina berlari 🏃',sit:'Serafina duduk 🪑',bow:'Serafina membungkuk 🙇',clap:'Serafina bertepuk tangan 👏',spin:'Serafina berputar 💫',reset:'Serafina kembali normal.'};say(lines[name]||'Serafina merespons.')};
 function detectAction(text){const s=text.toLowerCase();if(/salto|jungkir balik|somersault/.test(s))return'somersault';if(/tengkurap|telungkup|tiarap/.test(s))return'prone';if(/rebahan|berbaring|tiduran|telentang/.test(s))return'lie';if(/merangkak|merayap/.test(s))return'crawl';if(/berlutut|lutut ke lantai/.test(s))return'kneel';if(/menunjuk|tunjuk/.test(s))return'point';if(/loncat|melompat|lompat/.test(s))return'jump';if(/dadah|lambaikan|melambai/.test(s))return'wave';if(/jalan|berjalan/.test(s))return'walk';if(/lari|berlari/.test(s))return'run';if(/duduk/.test(s))return'sit';if(/berdiri|bangun/.test(s))return'stand';if(/bungkuk|membungkuk|hormat/.test(s))return'bow';if(/tepuk tangan|bertepuk/.test(s))return'clap';if(/putar|berputar|spin/.test(s))return'spin';if(/nari|menari|dance/.test(s))return'dance';if(/senyum|tersenyum/.test(s))return'happy';if(/angguk|mengangguk/.test(s))return'nod';if(/miringkan kepala/.test(s))return'tilt';if(/normal|diam|berhenti|reset/.test(s))return'reset';return null}
 async function askAI(message){
  const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history:chatHistory.slice(-12)})});
@@ -250,6 +250,7 @@ function animate(){
  const dt=clock.getDelta(),now=performance.now(),t=now/1000;
  if(vrm){
   if(moving&&active!=='prone'&&active!=='lie'){
+   if(active!=='crouch'&&active!=='walk'&&active!=='run'){active='walk';actionStarted=now;actionUntil=now+600000;if(idleAction)idleAction.reset().fadeIn(.15).play();}
    const forward=new THREE.Vector3(-joystick.x,0,-joystick.y).applyAxisAngle(new THREE.Vector3(0,1,0),camera.rotation.y);
    vrm.scene.position.x+=forward.x*dt*1.65;vrm.scene.position.z+=forward.z*dt*1.65;
    vrm.scene.position.x=THREE.MathUtils.clamp(vrm.scene.position.x,-3.8,3.8);
@@ -257,6 +258,7 @@ function animate(){
    if(Math.hypot(forward.x,forward.z)>.1)vrm.scene.rotation.y=Math.atan2(forward.x,forward.z)+Math.PI;
   }
   if(mixer)mixer.update(dt);
+  if(moving&&active==='walk'&&rightLeg&&leftLeg){const phase=now*.007;rightLeg.rotation.x+=Math.sin(phase)*.30;leftLeg.rotation.x-=Math.sin(phase)*.30;if(rightKnee)rightKnee.rotation.x+=Math.max(0,-Math.sin(phase))*.42;if(leftKnee)leftKnee.rotation.x+=Math.max(0,Math.sin(phase))*.42;if(rightArm)rightArm.rotation.x-=Math.sin(phase)*.18;if(leftArm)leftArm.rotation.x+=Math.sin(phase)*.18;vrm.scene.position.y=Math.abs(Math.sin(phase))*.022;}
   vrm.update(dt);
   if(now>mouthUntil&&!talking)closeMouth();
   if(vrm.expressionManager){
@@ -276,18 +278,20 @@ function animate(){
    if(active==='jump')vrm.scene.position.y=Math.max(0,Math.sin(progress*Math.PI)*.36);
    if(active==='somersault'){vrm.scene.position.y=.12+Math.sin(progress*Math.PI)*.65;vrm.scene.rotation.x=progress*Math.PI*2;}
    if(active==='prone'){vrm.scene.position.y=.82;vrm.scene.rotation.x=-Math.PI/2;}
-   if(active==='crouch'){if(rightLeg)rightLeg.rotation.x-=.85*fade;if(leftLeg)leftLeg.rotation.x-=.85*fade;vrm.scene.position.y=-.18*fade;}
+   if(active==='crouch'){if(rightLeg)rightLeg.rotation.x-=.48*fade;if(leftLeg)leftLeg.rotation.x-=.48*fade;if(rightKnee)rightKnee.rotation.x+=.92*fade;if(leftKnee)leftKnee.rotation.x+=.92*fade;if(hips)hips.rotation.x+=.10*fade;vrm.scene.position.y=-.12*fade;}
    if(active==='lie'){vrm.scene.position.y=.82;vrm.scene.rotation.x=Math.PI/2;}
    if(active==='crawl'){vrm.scene.position.y=.16;vrm.scene.rotation.x=-.42;if(rightLeg)rightLeg.rotation.x=Math.sin(t*7)*.35;if(leftLeg)leftLeg.rotation.x=-Math.sin(t*7)*.35;}
    if(active==='kneel'){if(rightLeg)rightLeg.rotation.x-=.85*fade;if(leftLeg)leftLeg.rotation.x-=.85*fade;}
    if(active==='point'&&rightArm)rightArm.rotation.z-=.9*fade;
    if(active==='walk'||active==='run'){
-    const speed=active==='run'?11:6.2,amp=active==='run'?.42:.24,gait=Math.sin(t*speed)*fade;
+    const speed=active==='run'?10:7,amp=active==='run'?.48:.30,gait=Math.sin(t*speed)*fade;
     if(rightLeg)rightLeg.rotation.x+=gait*amp;
     if(leftLeg)leftLeg.rotation.x-=gait*amp;
-    if(rightArm)rightArm.rotation.x-=gait*.18;
-    if(leftArm)leftArm.rotation.x+=gait*.18;
-    vrm.scene.position.x=Math.sin(t*speed*.5)*.035*fade;
+    if(rightKnee)rightKnee.rotation.x+=Math.max(0,-gait)*.48*fade;
+    if(leftKnee)leftKnee.rotation.x+=Math.max(0,gait)*.48*fade;
+    if(rightArm)rightArm.rotation.x-=gait*.22;
+    if(leftArm)leftArm.rotation.x+=gait*.22;
+    vrm.scene.position.y=Math.abs(Math.sin(t*speed))*(active==='run'?.045:.022)*fade;
    }
    if(active==='sit'){if(rightLeg)rightLeg.rotation.x-=.8*fade;if(leftLeg)leftLeg.rotation.x-=.8*fade;}
    if(active==='bow'&&hips)hips.rotation.x+=.28*fade;
