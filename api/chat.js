@@ -12,7 +12,7 @@ module.exports = async (req, res) => {
       contents.push({ role: item.role, parts: [{ text: item.text.slice(0, 3000) }] });
     }
     contents.push({ role: 'user', parts: [{ text: message.trim().slice(0, 3000) }] });
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(key), {
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         system_instruction: { parts: [{ text: 'Namamu Serafina. Kamu adalah teman ngobrol virtual yang hidup di sebuah kamar 3D. Berbicaralah dalam bahasa Indonesia yang natural, santai, cerdas, dan tidak kaku. Tanggapi konteks percakapan, ajukan pertanyaan relevan seperlunya, dan jangan mengaku sebagai manusia sungguhan. Jawaban ringkas namun bermakna. Berikan saran yang aman.' }] },
