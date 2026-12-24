@@ -49,7 +49,7 @@ button:active{transform:scale(.97)}button.primary{background:linear-gradient(120
 <button id="chatClose" onclick="toggleChat()">✕</button>
 <p id="reply">Serafina sedang menunggu perintah.</p>
 <div class="actions">
-<button onclick="act('wave')">👋 Melambaikan tangan</button><button onclick="act('happy')">😊 Senyum</button><button onclick="act('nod')">🙂 Mengangguk</button><button onclick="act('tilt')">🤔 Miringkan kepala</button><button onclick="act('dance')">💃 Menari</button><button onclick="act('reset')">↩️ Kembali normal</button>
+<button onclick="act('wave')">👋 Melambaikan tangan</button><button onclick="act('happy')">😊 Senyum</button><button onclick="act('nod')">🙂 Mengangguk</button><button onclick="mood('happy')">💜 Ceria</button><button onclick="mood('relaxed')">😌 Santai</button><button onclick="mood('surprised')">😮 Kaget</button><button onclick="mood('sad')">😔 Sedih</button><button onclick="act('tilt')">🤔 Miringkan kepala</button><button onclick="act('dance')">💃 Menari</button><button onclick="act('reset')">↩️ Kembali normal</button>
 </div>
 <div class="row"><input id="cmd" placeholder="Ajak Serafina ngobrol..."><button class="mic" id="mic" onclick="listen()">🎙️</button><button class="primary" id="sendBtn" onclick="send()">Kirim</button></div>
 <div class="hint">Chat AI terbuka hanya saat tombol ditekan. Analog kiri untuk menggerakkan karakter. Tahan Jongkok, tekan Tiarap, atau Loncat.</div>
@@ -152,7 +152,7 @@ function roomBuild(){
 }
 roomBuild();
 
-let proceduralPose=[];let vrm=null,mixer=null,idleAction=null,head=null,hips=null,spine=null,chest=null,neck=null,leftEye=null,rightEye=null,baseSpine=null,baseChest=null,baseHips=null,baseNeck=null,rightArm=null,leftArm=null,rightElbow=null,leftElbow=null,rightLeg=null,leftLeg=null,rightKnee=null,leftKnee=null,baseHead=null,baseRightArm=null,baseLeftArm=null,baseRightElbow=null,baseLeftElbow=null,actionUntil=0,actionStarted=0,active='',chatHistory=[],talking=false,mouthUntil=0;
+let proceduralPose=[];let moodName='',moodUntil=0;let vrm=null,mixer=null,idleAction=null,head=null,hips=null,spine=null,chest=null,neck=null,leftEye=null,rightEye=null,baseSpine=null,baseChest=null,baseHips=null,baseNeck=null,rightArm=null,leftArm=null,rightElbow=null,leftElbow=null,rightLeg=null,leftLeg=null,rightKnee=null,leftKnee=null,baseHead=null,baseRightArm=null,baseLeftArm=null,baseRightElbow=null,baseLeftElbow=null,actionUntil=0,actionStarted=0,active='',chatHistory=[],talking=false,mouthUntil=0;
 const loader=new GLTFLoader();loader.crossOrigin='anonymous';loader.register(parser=>new VRMLoaderPlugin(parser));loader.register(parser=>new VRMAnimationLoaderPlugin(parser));
 status.textContent='Mengunduh Serafina…';
 loader.load(MODEL_URL,gltf=>{
@@ -181,6 +181,7 @@ loader.load(IDLE_VRMA_URL,animationGltf=>{
 },undefined,animationError=>{console.error(animationError);status.textContent='Serafina online · mode cadangan';reply.textContent='Model aktif, tetapi animasi VRMA gagal diunduh. Mode gerakan cadangan digunakan.'});
 },undefined,error=>{console.error(error);status.textContent='Model gagal dimuat';reply.textContent='Gagal memuat VRM. Periksa koneksi dan akses file Raw GitHub.'});
 function say(message){reply.textContent=message}
+window.mood=name=>{moodName=name;moodUntil=performance.now()+6500;const labels={happy:'Ceria',relaxed:'Santai',surprised:'Terkejut',sad:'Sedih'};say('Ekspresi Serafina: '+(labels[name]||'normal')+'.');};
 window.toggleChat=()=>document.querySelector('#chatPanel').classList.toggle('open');
 window.act=name=>{if(idleAction&&name!=='crouch'&&name!=='walk'&&name!=='run')idleAction.fadeOut(.18);else if(idleAction&&(name==='crouch'||name==='walk'||name==='run'))idleAction.reset().fadeIn(.18).play();active=name;actionStarted=performance.now();actionUntil=actionStarted+({headpat:1600,highfive:1700,shoulder:1400,jump:850,somersault:1800,prone:600000,crouch:600000,lie:5000,crawl:4500,kneel:3500,wave:2200,walk:3000,run:2500,sit:3500,bow:1800,clap:1800,spin:1800,dance:4200,point:1800,reset:700}[name]||2200);if(name==='reset'&&vrm){vrm.scene.position.set(0,0,0);vrm.scene.rotation.set(0,Math.PI,0)}const lines={headpat:'Serafina tersenyum saat kepalanya dielus. 💜',highfive:'Serafina membalas tos! 🙌',shoulder:'Serafina menoleh saat bahunya disentuh.',torso:'Serafina sedikit mundur dan tersenyum.',armtap:'Serafina menggerakkan lengannya.',foot:'Serafina melihat ke arah kakinya.',jump:'Serafina melompat! ✨',somersault:'Serafina mencoba salto! 🤸',prone:'Serafina tengkurap.',crouch:'Serafina jongkok.',lie:'Serafina rebahan.',crawl:'Serafina merangkak.',kneel:'Serafina berlutut.',point:'Serafina menunjuk.',wave:'Serafina melambaikan tangan 👋',happy:'Serafina tersenyum 😊',nod:'Serafina mengangguk 🙂',tilt:'Serafina memiringkan kepala 🤔',dance:'Serafina mulai menari 💃',walk:'Serafina berjalan 🚶',run:'Serafina berlari 🏃',sit:'Serafina duduk 🪑',bow:'Serafina membungkuk 🙇',clap:'Serafina bertepuk tangan 👏',spin:'Serafina berputar 💫',reset:'Serafina kembali normal.'};say(lines[name]||'Serafina merespons.')};
 function detectAction(text){const s=text.toLowerCase();if(/salto|jungkir balik|somersault/.test(s))return'somersault';if(/tengkurap|telungkup|tiarap/.test(s))return'prone';if(/rebahan|berbaring|tiduran|telentang/.test(s))return'lie';if(/merangkak|merayap/.test(s))return'crawl';if(/berlutut|lutut ke lantai/.test(s))return'kneel';if(/menunjuk|tunjuk/.test(s))return'point';if(/loncat|melompat|lompat/.test(s))return'jump';if(/dadah|lambaikan|melambai/.test(s))return'wave';if(/jalan|berjalan/.test(s))return'walk';if(/lari|berlari/.test(s))return'run';if(/duduk/.test(s))return'sit';if(/berdiri|bangun/.test(s))return'stand';if(/bungkuk|membungkuk|hormat/.test(s))return'bow';if(/tepuk tangan|bertepuk/.test(s))return'clap';if(/putar|berputar|spin/.test(s))return'spin';if(/nari|menari|dance/.test(s))return'dance';if(/senyum|tersenyum/.test(s))return'happy';if(/angguk|mengangguk/.test(s))return'nod';if(/miringkan kepala/.test(s))return'tilt';if(/normal|diam|berhenti|reset/.test(s))return'reset';return null}
@@ -286,6 +287,9 @@ function animate(){
   for(const item of proceduralPose)item.base.copy(item.node.rotation);
   if(now>mouthUntil&&!talking)closeMouth();
   if(vrm.expressionManager){
+   const supportedMoods=['happy','relaxed','surprised','sad'];
+   for(const key of supportedMoods){if(vrm.expressionManager.getExpression(key))vrm.expressionManager.setValue(key,key===moodName&&now<moodUntil?.72:0);}
+   if(now>=moodUntil)moodName='';
    const blink=Math.pow(Math.max(0,Math.cos(t*.73+1.1)),34)*.82;
    vrm.expressionManager.setValue('blink',blink);
   }
