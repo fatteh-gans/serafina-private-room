@@ -64,7 +64,41 @@ vrm=gltf.userData.vrm;
 if(VRMUtils.removeUnnecessaryVertices)VRMUtils.removeUnnecessaryVertices(gltf.scene);
 if(VRMUtils.combineSkeletons)VRMUtils.combineSkeletons(gltf.scene);
 vrm.scene.rotation.y=Math.PI;scene.add(vrm.scene);
-const humanoid=vrm.humanoid;head=humanoid?.getNormalizedBoneNode('head');rightArm=humanoid?.getNormalizedBoneNode('rightUpperArm');leftArm=humanoid?.getNormalizedBoneNode('leftUpperArm');rightElbow=humanoid?.getNormalizedBoneNode('rightLowerArm');leftElbow=humanoid?.getNormalizedBoneNode('leftLowerArm');if(head)baseHead=head.rotation.clone();if(rightArm)baseRightArm=rightArm.rotation.clone();if(leftArm)baseLeftArm=leftArm.rotation.clone();if(rightElbow)baseRightElbow=rightElbow.rotation.clone();if(leftElbow)baseLeftElbow=leftElbow.rotation.clone();
+const humanoid=vrm.humanoid;
+function makeSerafinaOutfit(){
+ const hips=humanoid?.getNormalizedBoneNode('hips');
+ const chest=humanoid?.getNormalizedBoneNode('chest')||humanoid?.getNormalizedBoneNode('spine')||hips;
+ const dark=new THREE.MeshStandardMaterial({color:0x21152f,roughness:.88});
+ const purple=new THREE.MeshStandardMaterial({color:0x7650a8,roughness:.8});
+ const trim=new THREE.MeshStandardMaterial({color:0xb99be8,roughness:.65});
+ if(chest){
+  const hoodie=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.205,.255,.48,20,1,true),dark);
+  body.position.set(0,-.035,.018);hoodie.add(body);
+  const hem=new THREE.Mesh(new THREE.TorusGeometry(.23,.018,8,24),purple);hem.rotation.x=Math.PI/2;hem.position.set(0,-.275,.018);hoodie.add(hem);
+  const hood=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12,0,Math.PI*2,0,Math.PI*.65),purple);hood.position.set(0,.205,-.075);hoodie.add(hood);
+  const zip=new THREE.Mesh(new THREE.BoxGeometry(.012,.32,.012),trim);zip.position.set(0,-.02,.226);hoodie.add(zip);
+  const cordGeo=new THREE.CylinderGeometry(.006,.006,.12,6);
+  [-.045,.045].forEach(x=>{const cord=new THREE.Mesh(cordGeo,trim);cord.position.set(x,-.13,.22);hoodie.add(cord)});
+  chest.add(hoodie);
+ }
+ if(hips){
+  const skirt=new THREE.Group();
+  const fabric=new THREE.Mesh(new THREE.CylinderGeometry(.19,.31,.25,24,1,true),purple);fabric.position.y=-.11;skirt.add(fabric);
+  const band=new THREE.Mesh(new THREE.CylinderGeometry(.195,.195,.045,24),dark);band.position.y=.015;skirt.add(band);
+  const seam=new THREE.Mesh(new THREE.TorusGeometry(.30,.012,6,24),trim);seam.rotation.x=Math.PI/2;seam.position.y=-.235;skirt.add(seam);
+  hips.add(skirt);
+ }
+ [['rightUpperArm',1],['leftUpperArm',-1]].forEach(([bone,side])=>{
+  const node=humanoid?.getNormalizedBoneNode(bone);if(!node)return;
+  const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.075,.065,.30,12),dark);
+  sleeve.rotation.z=side*Math.PI/2;sleeve.position.x=side*.145;sleeve.position.z=.005;node.add(sleeve);
+  const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.068,.068,.035,12),purple);
+  cuff.rotation.z=side*Math.PI/2;cuff.position.x=side*.29;node.add(cuff);
+ });
+}
+makeSerafinaOutfit();
+head=humanoid?.getNormalizedBoneNode('head');rightArm=humanoid?.getNormalizedBoneNode('rightUpperArm');leftArm=humanoid?.getNormalizedBoneNode('leftUpperArm');rightElbow=humanoid?.getNormalizedBoneNode('rightLowerArm');leftElbow=humanoid?.getNormalizedBoneNode('leftLowerArm');if(head)baseHead=head.rotation.clone();if(rightArm)baseRightArm=rightArm.rotation.clone();if(leftArm)baseLeftArm=leftArm.rotation.clone();if(rightElbow)baseRightElbow=rightElbow.rotation.clone();if(leftElbow)baseLeftElbow=leftElbow.rotation.clone();
 status.textContent='Serafina online';reply.textContent='Serafina berhasil dimuat. Coba beri perintah!';
 },undefined,error=>{console.error(error);status.textContent='Model gagal dimuat';reply.textContent='Gagal memuat VRM. Periksa koneksi dan akses file Raw GitHub.'});
 function say(message){reply.textContent=message}
