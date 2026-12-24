@@ -40,6 +40,7 @@ button:active{transform:scale(.97)}button.primary{background:linear-gradient(120
  <div id="moveButtons">
   <button id="crouchBtn" onpointerdown="setPose('crouch')" onpointerup="releasePose('crouch')" onpointercancel="releasePose('crouch')">🧎 Jongkok</button>
   <button id="proneBtn" onclick="togglePose('prone')">⬇️ Tiarap</button>
+  <button id="runBtn" onpointerdown="setSprint(true)" onpointerup="setSprint(false)" onpointercancel="setSprint(false)" onpointerleave="setSprint(false)">🏃 Lari</button>
   <button onclick="jumpCharacter()">⬆️ Loncat</button>
   <button onclick="resetCharacter()">↩️ Normal</button>
  </div>
@@ -226,7 +227,7 @@ window.listen=()=>{
  recognition.start();
 };
 document.querySelector('#cmd').addEventListener('keydown',event=>{if(event.key==='Enter')send()});
-let joystick={x:0,y:0},moving=false,poseHold='',gaitPhase=0;
+let joystick={x:0,y:0},moving=false,poseHold='',gaitPhase=0,sprinting=false;
 const stickBase=document.querySelector('#stickBase'),stick=document.querySelector('#stick');
 let stickPointer=null;
 stickBase.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stickBase.setPointerCapture(e.pointerId);moveStick(e)});
@@ -240,16 +241,17 @@ function moveStick(e){
 }
 function endStick(){stickPointer=null;joystick={x:0,y:0};moving=false;stick.style.transform='translate(0,0)'}
 stickBase.addEventListener('pointerup',endStick);stickBase.addEventListener('pointercancel',endStick);
+window.setSprint=value=>{sprinting=!!value;document.querySelector('#runBtn')?.classList.toggle('active',sprinting)};
 window.setPose=name=>{poseHold=name;act(name);document.querySelector('#crouchBtn').classList.add('active')};
 window.releasePose=name=>{if(poseHold===name){poseHold='';document.querySelector('#crouchBtn').classList.remove('active');act('reset')}};
 window.togglePose=name=>{if(active===name){act('reset');document.querySelector('#proneBtn').classList.remove('active')}else{act(name);document.querySelector('#proneBtn').classList.add('active')}};
 window.jumpCharacter=()=>{act('jump');};
-window.resetCharacter=()=>{poseHold='';document.querySelector('#crouchBtn').classList.remove('active');document.querySelector('#proneBtn').classList.remove('active');act('reset')};
+window.resetCharacter=()=>{sprinting=false;document.querySelector('#runBtn')?.classList.remove('active');poseHold='';document.querySelector('#crouchBtn').classList.remove('active');document.querySelector('#proneBtn').classList.remove('active');act('reset')};
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);
  const dt=clock.getDelta(),now=performance.now(),t=now/1000,inputStrength=Math.min(1,Math.hypot(joystick.x,joystick.y));
-  if(moving)gaitPhase+=dt*(4.2+inputStrength*3.8);
+  if(moving)gaitPhase+=dt*(4.2+inputStrength*3.8)*(sprinting?1.35:1);
  if(vrm){
   if(!moving&&active==='walk'){active='';actionUntil=0;if(idleAction)idleAction.reset().fadeIn(.25).play();vrm.scene.position.y=0;}
   if(moving&&active!=='prone'&&active!=='lie'){
@@ -264,7 +266,7 @@ function animate(){
      .add(cameraForward.clone().multiplyScalar(-joystick.y));
    if(moveDirection.lengthSq()>.0001){
     moveDirection.normalize();
-    const speed=active==='run'?2.6:1.65;
+    const speed=sprinting||active==='run'?2.6:1.65;
     vrm.scene.position.addScaledVector(moveDirection,dt*speed*inputStrength);
     vrm.scene.position.x=THREE.MathUtils.clamp(vrm.scene.position.x,-4.25,4.25);
     vrm.scene.position.z=THREE.MathUtils.clamp(vrm.scene.position.z,-2.55,2.75);
