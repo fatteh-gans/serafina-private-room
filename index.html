@@ -151,7 +151,7 @@ function roomBuild(){
 }
 roomBuild();
 
-let vrm=null,mixer=null,idleAction=null,head=null,hips=null,spine=null,chest=null,neck=null,leftEye=null,rightEye=null,baseSpine=null,baseChest=null,baseHips=null,baseNeck=null,rightArm=null,leftArm=null,rightElbow=null,leftElbow=null,rightLeg=null,leftLeg=null,rightKnee=null,leftKnee=null,baseHead=null,baseRightArm=null,baseLeftArm=null,baseRightElbow=null,baseLeftElbow=null,actionUntil=0,actionStarted=0,active='',chatHistory=[],talking=false,mouthUntil=0;
+let proceduralPose=[];let vrm=null,mixer=null,idleAction=null,head=null,hips=null,spine=null,chest=null,neck=null,leftEye=null,rightEye=null,baseSpine=null,baseChest=null,baseHips=null,baseNeck=null,rightArm=null,leftArm=null,rightElbow=null,leftElbow=null,rightLeg=null,leftLeg=null,rightKnee=null,leftKnee=null,baseHead=null,baseRightArm=null,baseLeftArm=null,baseRightElbow=null,baseLeftElbow=null,actionUntil=0,actionStarted=0,active='',chatHistory=[],talking=false,mouthUntil=0;
 const loader=new GLTFLoader();loader.crossOrigin='anonymous';loader.register(parser=>new VRMLoaderPlugin(parser));loader.register(parser=>new VRMAnimationLoaderPlugin(parser));
 status.textContent='Mengunduh Serafina…';
 loader.load(MODEL_URL,gltf=>{
@@ -162,6 +162,7 @@ vrm.scene.rotation.y=Math.PI;scene.add(vrm.scene);
 const humanoid=vrm.humanoid;
 
 head=humanoid?.getNormalizedBoneNode('head');hips=humanoid?.getNormalizedBoneNode('hips');spine=humanoid?.getNormalizedBoneNode('spine');chest=humanoid?.getNormalizedBoneNode('chest');neck=humanoid?.getNormalizedBoneNode('neck');leftEye=humanoid?.getNormalizedBoneNode('leftEye');rightEye=humanoid?.getNormalizedBoneNode('rightEye');if(spine)baseSpine=spine.rotation.clone();if(chest)baseChest=chest.rotation.clone();if(hips)baseHips=hips.rotation.clone();if(neck)baseNeck=neck.rotation.clone();rightLeg=humanoid?.getNormalizedBoneNode('rightUpperLeg');leftLeg=humanoid?.getNormalizedBoneNode('leftUpperLeg');rightKnee=humanoid?.getNormalizedBoneNode('rightLowerLeg');leftKnee=humanoid?.getNormalizedBoneNode('leftLowerLeg');rightArm=humanoid?.getNormalizedBoneNode('rightUpperArm');leftArm=humanoid?.getNormalizedBoneNode('leftUpperArm');rightElbow=humanoid?.getNormalizedBoneNode('rightLowerArm');leftElbow=humanoid?.getNormalizedBoneNode('leftLowerArm');if(head)baseHead=head.rotation.clone();if(rightArm)baseRightArm=rightArm.rotation.clone();if(leftArm)baseLeftArm=leftArm.rotation.clone();if(rightElbow)baseRightElbow=rightElbow.rotation.clone();if(leftElbow)baseLeftElbow=leftElbow.rotation.clone();
+proceduralPose=[head,hips,spine,chest,neck,rightArm,leftArm,rightElbow,leftElbow,rightLeg,leftLeg,rightKnee,leftKnee].filter(Boolean).map(node=>({node,base:node.rotation.clone()}));
 if(vrm.lookAt){const lookProxy=new VRMLookAtQuaternionProxy(vrm.lookAt);lookProxy.name='lookAtQuaternionProxy';vrm.scene.add(lookProxy);}
 status.textContent='Memuat animasi natural…';
 loader.load(IDLE_VRMA_URL,animationGltf=>{
@@ -275,8 +276,12 @@ function animate(){
   const followDelta=followTarget.sub(controls.target).multiplyScalar(Math.min(1,dt*4.5));
   controls.target.add(followDelta);
   camera.position.add(followDelta);
+  // Restore the animation pose before each frame so procedural gestures do not accumulate rotation drift.
+  for(const item of proceduralPose)item.node.rotation.copy(item.base);
   if(mixer)mixer.update(dt);
   vrm.update(dt);
+  // Save the fresh animated pose; gesture offsets are layered on top below.
+  for(const item of proceduralPose)item.base.copy(item.node.rotation);
   if(now>mouthUntil&&!talking)closeMouth();
   if(vrm.expressionManager){
    const blink=Math.pow(Math.max(0,Math.cos(t*.73+1.1)),34)*.82;
