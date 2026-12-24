@@ -116,12 +116,12 @@ const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const dt=clock.getDelta(),now=performance.now(),t=now/1000;
 if(vrm){vrm.update(dt);if(performance.now()>mouthUntil&&!talking)closeMouth();if(head&&baseHead){head.rotation.copy(baseHead);head.rotation.y+=Math.sin(t*1.3)*.035;head.rotation.x+=Math.sin(t*.8)*.018;
 // Idle pose: turunkan bahu sedikit dari T-pose dan tekuk siku agar tidak kaku.
-if(rightArm&&baseRightArm){rightArm.rotation.copy(baseRightArm);rightArm.rotation.z-=.22+Math.sin(t*1.1)*.018;rightArm.rotation.x+=.035;}
-if(leftArm&&baseLeftArm){leftArm.rotation.copy(baseLeftArm);leftArm.rotation.z+=.22+Math.sin(t*1.1+1)*.018;leftArm.rotation.x-=.035;}
-if(rightElbow&&baseRightElbow){rightElbow.rotation.copy(baseRightElbow);rightElbow.rotation.z-=.10;}
-if(leftElbow&&baseLeftElbow){leftElbow.rotation.copy(baseLeftElbow);leftElbow.rotation.z+=.10;}
+if(rightArm&&baseRightArm){rightArm.rotation.copy(baseRightArm);rightArm.rotation.z+=1.00+Math.sin(t*1.1)*.025;rightArm.rotation.x+=.04;}
+if(leftArm&&baseLeftArm){leftArm.rotation.copy(baseLeftArm);leftArm.rotation.z-=1.00+Math.sin(t*1.1+1)*.025;leftArm.rotation.x-=.04;}
+if(rightElbow&&baseRightElbow){rightElbow.rotation.copy(baseRightElbow);rightElbow.rotation.z-=.18;}
+if(leftElbow&&baseLeftElbow){leftElbow.rotation.copy(baseLeftElbow);leftElbow.rotation.z+=.18;}
 if(now<actionUntil){const p=Math.sin((actionUntil-now)/2200*Math.PI);if(active==='nod')head.rotation.x+=.24*p;if(active==='tilt')head.rotation.z+=.28*p;if(active==='happy'&&vrm.expressionManager?.getExpression('happy'))vrm.expressionManager.setValue('happy',.8*p);if(active==='wave'&&rightArm)rightArm.rotation.z=(baseRightArm?.z||0)-1.1*p;if(active==='dance')vrm.scene.rotation.y=Math.PI+Math.sin(t*7)*.22}
-else{if(vrm.expressionManager?.getExpression('happy'))vrm.expressionManager.setValue('happy',0);if(rightArm&&baseRightArm)rightArm.rotation.copy(baseRightArm),rightArm.rotation.z-=.22;if(leftArm&&baseLeftArm)leftArm.rotation.copy(baseLeftArm),leftArm.rotation.z+=.22;if(rightElbow&&baseRightElbow)rightElbow.rotation.copy(baseRightElbow),rightElbow.rotation.z-=.10;if(leftElbow&&baseLeftElbow)leftElbow.rotation.copy(baseLeftElbow),leftElbow.rotation.z+=.10;vrm.scene.rotation.y=Math.PI}
+else{if(vrm.expressionManager?.getExpression('happy'))vrm.expressionManager.setValue('happy',0);if(rightArm&&baseRightArm)rightArm.rotation.copy(baseRightArm),rightArm.rotation.z+=1.00;if(leftArm&&baseLeftArm)leftArm.rotation.copy(baseLeftArm),leftArm.rotation.z-=1.00;if(rightElbow&&baseRightElbow)rightElbow.rotation.copy(baseRightElbow),rightElbow.rotation.z-=.18;if(leftElbow&&baseLeftElbow)leftElbow.rotation.copy(baseLeftElbow),leftElbow.rotation.z+=.18;vrm.scene.rotation.y=Math.PI}
 }}
 controls.update();renderer.render(scene,camera)}
 animate();
