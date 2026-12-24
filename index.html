@@ -249,6 +249,7 @@ function animate(){
  requestAnimationFrame(animate);
  const dt=clock.getDelta(),now=performance.now(),t=now/1000;
  if(vrm){
+  if(!moving&&active==='walk'){active='';actionUntil=0;if(idleAction)idleAction.reset().fadeIn(.25).play();vrm.scene.position.y=0;}
   if(moving&&active!=='prone'&&active!=='lie'){
    if(active!=='crouch'&&active!=='walk'&&active!=='run'){active='walk';actionStarted=now;actionUntil=now+600000;if(idleAction)idleAction.reset().fadeIn(.15).play();}
    const forward=new THREE.Vector3(-joystick.x,0,-joystick.y).applyAxisAngle(new THREE.Vector3(0,1,0),camera.rotation.y);
@@ -258,7 +259,6 @@ function animate(){
    if(Math.hypot(forward.x,forward.z)>.1)vrm.scene.rotation.y=Math.atan2(forward.x,forward.z)+Math.PI;
   }
   if(mixer)mixer.update(dt);
-  if(moving&&active==='walk'&&rightLeg&&leftLeg){const phase=now*.007;rightLeg.rotation.x+=Math.sin(phase)*.30;leftLeg.rotation.x-=Math.sin(phase)*.30;if(rightKnee)rightKnee.rotation.x+=Math.max(0,-Math.sin(phase))*.42;if(leftKnee)leftKnee.rotation.x+=Math.max(0,Math.sin(phase))*.42;if(rightArm)rightArm.rotation.x-=Math.sin(phase)*.18;if(leftArm)leftArm.rotation.x+=Math.sin(phase)*.18;vrm.scene.position.y=Math.abs(Math.sin(phase))*.022;}
   vrm.update(dt);
   if(now>mouthUntil&&!talking)closeMouth();
   if(vrm.expressionManager){
