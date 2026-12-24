@@ -225,7 +225,7 @@ window.listen=()=>{
  recognition.start();
 };
 document.querySelector('#cmd').addEventListener('keydown',event=>{if(event.key==='Enter')send()});
-let joystick={x:0,y:0},moving=false,poseHold='';
+let joystick={x:0,y:0},moving=false,poseHold='',gaitPhase=0;
 const stickBase=document.querySelector('#stickBase'),stick=document.querySelector('#stick');
 let stickPointer=null;
 stickBase.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stickBase.setPointerCapture(e.pointerId);moveStick(e)});
@@ -247,13 +247,14 @@ window.resetCharacter=()=>{poseHold='';document.querySelector('#crouchBtn').clas
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);
- const dt=clock.getDelta(),now=performance.now(),t=now/1000;
+ const dt=clock.getDelta(),now=performance.now(),t=now/1000,inputStrength=Math.min(1,Math.hypot(joystick.x,joystick.y));
+  if(moving)gaitPhase+=dt*(4.2+inputStrength*3.8);
  if(vrm){
   if(!moving&&active==='walk'){active='';actionUntil=0;if(idleAction)idleAction.reset().fadeIn(.25).play();vrm.scene.position.y=0;}
   if(moving&&active!=='prone'&&active!=='lie'){
    if(active!=='crouch'&&active!=='walk'&&active!=='run'){active='walk';actionStarted=now;actionUntil=now+600000;if(idleAction)idleAction.reset().fadeIn(.15).play();}
    const forward=new THREE.Vector3(-joystick.x,0,-joystick.y).applyAxisAngle(new THREE.Vector3(0,1,0),camera.rotation.y);
-   vrm.scene.position.x+=forward.x*dt*1.65;vrm.scene.position.z+=forward.z*dt*1.65;
+   vrm.scene.position.x+=forward.x*dt*1.5;vrm.scene.position.z+=forward.z*dt*1.5;
    vrm.scene.position.x=THREE.MathUtils.clamp(vrm.scene.position.x,-3.8,3.8);
    vrm.scene.position.z=THREE.MathUtils.clamp(vrm.scene.position.z,-2.2,2.6);
    if(Math.hypot(forward.x,forward.z)>.1)vrm.scene.rotation.y=Math.atan2(forward.x,forward.z)+Math.PI;
