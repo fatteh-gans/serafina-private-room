@@ -17,13 +17,16 @@
 .panel{display:none;z-index:9;bottom:82px;max-height:58vh;overflow:auto}
 .panel.open{display:block}
 #chatClose{float:right;padding:6px 10px}
-#controls{position:fixed;left:14px;bottom:18px;z-index:7;display:flex;align-items:end;gap:12px;pointer-events:none}
-#stickBase{width:116px;height:116px;border-radius:50%;background:#160d2bc9;border:2px solid #a66bd0;position:relative;pointer-events:auto;touch-action:none;box-shadow:0 4px 18px #0008}
-#stick{position:absolute;width:46px;height:46px;left:33px;top:33px;border-radius:50%;background:linear-gradient(140deg,#b66cff,#6730a9);border:2px solid #e5caff;pointer-events:none}
-#moveButtons{display:grid;grid-template-columns:repeat(2,62px);gap:7px;pointer-events:auto}
-#moveButtons button{padding:12px 5px;min-height:48px}
-#moveButtons button.active{background:#9b4bd1}
-#chatToggle{}
+#controls{position:fixed;inset:0;z-index:7;pointer-events:none}
+#stickBase{position:fixed;left:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#3a2859dc,#10091fcf 72%);border:1.5px solid #bd8bfa;position:fixed;pointer-events:auto;touch-action:none;box-shadow:0 8px 26px #0009,inset 0 0 18px #a65cff24}
+#stick{position:absolute;width:44px;height:44px;left:32px;top:32px;border-radius:50%;background:linear-gradient(145deg,#d6a5ff,#7838c5);border:2px solid #f0dcff;box-shadow:0 3px 12px #0008;pointer-events:none}
+#moveButtons{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,64px);gap:10px;pointer-events:auto}
+#moveButtons button{width:62px;height:62px;min-height:62px;padding:5px 2px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;white-space:normal;background:linear-gradient(145deg,#302044ed,#120d20ed);border:1px solid #a879d0;box-shadow:0 5px 16px #0008;font-size:10px;line-height:1.05;touch-action:manipulation}
+#moveButtons button .ico{font-size:21px;line-height:1.05}
+#moveButtons button.active{background:linear-gradient(145deg,#b45cff,#6930a6);border-color:#f0d7ff;box-shadow:0 0 16px #a65cff88}
+#moveButtons button.jump{background:linear-gradient(145deg,#a64cff,#5d28a6);border-color:#e8caff}
+#chatToggle{right:16px;bottom:178px}
+@media(max-width:390px){#stickBase{width:96px;height:96px}#stick{width:40px;height:40px;left:26px;top:26px}#moveButtons{grid-template-columns:repeat(2,58px);gap:8px;right:10px}#moveButtons button{width:56px;height:56px;min-height:56px}#chatToggle{bottom:158px}}
 .actions{display:flex;gap:8px;overflow:auto;padding-bottom:9px}
 button{background:#25143d;color:white;border:1px solid #7545a8;border-radius:12px;padding:10px 13px;white-space:nowrap;font-weight:600}
 button:active{transform:scale(.97)}button.primary{background:linear-gradient(120deg,#7130c9,#b05cff);border:0}
@@ -37,12 +40,12 @@ button:active{transform:scale(.97)}button.primary{background:linear-gradient(120
 <button id="chatToggle" class="primary" onclick="toggleChat()">💬 Chat AI</button>
 <div id="controls">
  <div id="stickBase" aria-label="Analog gerak"><div id="stick"></div></div>
- <div id="moveButtons">
-  <button id="crouchBtn" onpointerdown="setPose('crouch')" onpointerup="releasePose('crouch')" onpointercancel="releasePose('crouch')">🧎 Jongkok</button>
-  <button id="proneBtn" onclick="togglePose('prone')">⬇️ Tiarap</button>
-  <button id="runBtn" onpointerdown="setSprint(true)" onpointerup="setSprint(false)" onpointercancel="setSprint(false)" onpointerleave="setSprint(false)">🏃 Lari</button>
-  <button onclick="jumpCharacter()">⬆️ Loncat</button>
-  <button onclick="resetCharacter()">↩️ Normal</button>
+ <div id="moveButtons" aria-label="Kontrol karakter">
+  <button id="jumpBtn" class="jump" onclick="jumpCharacter()" aria-label="Loncat"><span class="ico">⬆</span><span>Loncat</span></button>
+  <button id="runBtn" onpointerdown="setSprint(true)" onpointerup="setSprint(false)" onpointercancel="setSprint(false)" onpointerleave="setSprint(false)" aria-label="Lari"><span class="ico">🏃</span><span>Lari</span></button>
+  <button id="crouchBtn" onpointerdown="setPose('crouch')" onpointerup="releasePose('crouch')" onpointercancel="releasePose('crouch')" aria-label="Jongkok"><span class="ico">🧎</span><span>Jongkok</span></button>
+  <button id="proneBtn" onclick="togglePose('prone')" aria-label="Tiarap"><span class="ico">⬇</span><span>Tiarap</span></button>
+  <button id="resetBtn" onclick="resetCharacter()" aria-label="Normal"><span class="ico">↺</span><span>Normal</span></button>
  </div>
 </div>
 <div class="panel" id="chatPanel">
