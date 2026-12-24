@@ -325,7 +325,7 @@ window.listen=()=>{
  recognition.start();
 };
 document.querySelector('#cmd').addEventListener('keydown',event=>{if(event.key==='Enter')send()});
-let joystick={x:0,y:0},moving=false,poseHold='',gaitPhase=0,sprinting=false;
+let joystick={x:0,y:0},moving=false,poseHold='',gaitPhase=0,sprinting=false,jumpStarted=0,jumpDuration=760,jumpHeight=0;
 const stickBase=document.querySelector('#stickBase'),stick=document.querySelector('#stick');
 let stickPointer=null;
 stickBase.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stickBase.setPointerCapture(e.pointerId);moveStick(e)});
@@ -343,13 +343,14 @@ window.setSprint=value=>{sprinting=!!value;document.querySelector('#runBtn')?.cl
 window.setPose=name=>{if(poseHold===name)return;poseHold=name;act(name);document.querySelector('#crouchBtn').classList.add('active')};
 window.releasePose=name=>{if(poseHold===name){poseHold='';document.querySelector('#crouchBtn').classList.remove('active');if(active===name)act('reset')}};
 window.togglePose=name=>{if(active===name){act('reset');document.querySelector('#proneBtn').classList.remove('active')}else{act(name);document.querySelector('#proneBtn').classList.add('active')}};
-window.jumpCharacter=()=>{act('jump');};
+window.jumpCharacter=()=>{if(!vrm||jumpStarted&&performance.now()-jumpStarted<jumpDuration)return;jumpStarted=performance.now();document.querySelector('#jumpBtn')?.classList.add('active');};
 window.resetCharacter=()=>{sprinting=false;document.querySelector('#runBtn')?.classList.remove('active');poseHold='';document.querySelector('#crouchBtn').classList.remove('active');document.querySelector('#proneBtn').classList.remove('active');act('reset')};
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);
  const dt=clock.getDelta(),now=performance.now(),t=now/1000,inputStrength=Math.min(1,Math.hypot(joystick.x,joystick.y));
-  if(moving)gaitPhase+=dt*(4.2+inputStrength*3.8)*(sprinting?1.35:1);
+ if(jumpStarted){const jp=(now-jumpStarted)/jumpDuration;if(jp>=1){jumpStarted=0;jumpHeight=0;document.querySelector('#jumpBtn')?.classList.remove('active');}else jumpHeight=Math.sin(Math.PI*jp)*1.05;}else jumpHeight=0;
+  // Langkah disinkronkan dengan jarak tempuh agar kaki tidak tampak meluncur.
  if(vrm&&active!=='jump'&&active!=='somersault'){
   const floorY=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);
   vrm.scene.position.y=THREE.MathUtils.lerp(vrm.scene.position.y,floorY,Math.min(1,dt*14));
@@ -357,7 +358,7 @@ function animate(){
  if(vrm){
   if(!moving&&active==='walk'){active='';actionUntil=0;if(idleAction)idleAction.reset().fadeIn(.25).play();vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);}
   if(moving){
-   if(active!=='crouch'&&active!=='walk'&&active!=='run'){active='walk';actionStarted=now;actionUntil=now+600000;if(idleAction)idleAction.reset().fadeIn(.15).play();}
+   if(active!=='crouch'&&active!=='prone'&&active!=='lie'&&active!=='crawl'&&active!=='walk'&&active!=='run'){active='walk';actionStarted=now;actionUntil=now+600000;if(idleAction)idleAction.reset().fadeIn(.15).play();}
    // Arah gerak mengikuti arah kamera di bidang horizontal, bukan camera.rotation.y.
    const cameraForward=new THREE.Vector3();
    camera.getWorldDirection(cameraForward);
@@ -373,8 +374,11 @@ function animate(){
     const nextX=THREE.MathUtils.clamp(vrm.scene.position.x+step.x,-90,90);
     const nextZ=THREE.MathUtils.clamp(vrm.scene.position.z+step.z,-90,90);
     // Resolve each axis separately so the player can slide along walls and tree trunks.
-    if(canStandAt(nextX,vrm.scene.position.z))vrm.scene.position.x=nextX;
+    const beforeX=vrm.scene.position.x,beforeZ=vrm.scene.position.z;
+    if(canStandAt(nextX,beforeZ))vrm.scene.position.x=nextX;
     if(canStandAt(vrm.scene.position.x,nextZ))vrm.scene.position.z=nextZ;
+    const actualDistance=Math.hypot(vrm.scene.position.x-beforeX,vrm.scene.position.z-beforeZ);
+    if(actualDistance>0)gaitPhase+=actualDistance*(sprinting?8.5:10.5);
     vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);
     vrm.scene.rotation.y=Math.atan2(moveDirection.x,moveDirection.z)+Math.PI;
    }
@@ -408,7 +412,7 @@ function animate(){
    if(active==='torso'&&hips)hips.rotation.x+=Math.sin(elapsed*7)*.055*fade;
    if(active==='armtap'&&rightArm)rightArm.rotation.x+=Math.sin(elapsed*9)*.16*fade;
    if(active==='foot'&&head)head.rotation.x-=.1*fade;
-   if(active==='jump')vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z)+Math.sin(progress*Math.PI)*.62;
+   // Lompatan dihitung terpisah dari pose dan input berjalan.
    if(active==='somersault'){vrm.scene.position.y=.12+Math.sin(progress*Math.PI)*.65;vrm.scene.rotation.x=progress*Math.PI*2;}
    if(active==='prone'){vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);vrm.scene.rotation.x=0;if(hips)hips.rotation.x-=.18*fade;if(spine)spine.rotation.x-=.24*fade;if(rightLeg)rightLeg.rotation.x-=.32*fade;if(leftLeg)leftLeg.rotation.x-=.32*fade;}
    if(active==='crouch'){if(rightLeg)rightLeg.rotation.x-=.48*fade;if(leftLeg)leftLeg.rotation.x-=.48*fade;if(rightKnee)rightKnee.rotation.x+=.92*fade;if(leftKnee)leftKnee.rotation.x+=.92*fade;if(hips)hips.rotation.x+=.10*fade;vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);}
@@ -416,15 +420,15 @@ function animate(){
    if(active==='crawl'){vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);vrm.scene.rotation.x=0;if(rightLeg)rightLeg.rotation.x=Math.sin(t*7)*.35;if(leftLeg)leftLeg.rotation.x=-Math.sin(t*7)*.35;}
    if(active==='kneel'){if(rightLeg)rightLeg.rotation.x-=.85*fade;if(leftLeg)leftLeg.rotation.x-=.85*fade;}
    if(active==='point'&&rightArm)rightArm.rotation.z-=.9*fade;
-   if(active==='walk'||active==='run'){
-    const gait=Math.sin(gaitPhase),liftR=Math.max(0,Math.cos(gaitPhase)),liftL=Math.max(0,Math.cos(gaitPhase+Math.PI)),stride=.20;
+   if(moving&&(active==='walk'||active==='run'||active==='crouch'||active==='prone'||active==='crawl')){
+    const gait=Math.sin(gaitPhase),liftR=Math.max(0,Math.cos(gaitPhase)),liftL=Math.max(0,Math.cos(gaitPhase+Math.PI)),stride=(active==='run'?.48:active==='crouch'||active==='prone'||active==='crawl'?.12:.38);
     if(rightLeg)rightLeg.rotation.x+=gait*stride*fade;
     if(leftLeg)leftLeg.rotation.x-=gait*stride*fade;
     if(rightKnee)rightKnee.rotation.x+=liftR*.20*fade;
     if(leftKnee)leftKnee.rotation.x+=liftL*.20*fade;
     if(rightArm)rightArm.rotation.x-=gait*.08*fade;
     if(leftArm)leftArm.rotation.x+=gait*.08*fade;
-    vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z)+Math.max(0,Math.sin(gaitPhase*2))*.004*fade;
+    // Ketinggian root tetap di tanah; langkah dibuat lewat ayunan kaki.
    }
    if(active==='sit'){if(rightLeg)rightLeg.rotation.x-=.8*fade;if(leftLeg)leftLeg.rotation.x-=.8*fade;}
    if(active==='bow'&&hips)hips.rotation.x+=.28*fade;
@@ -446,6 +450,7 @@ function animate(){
    if(vrm.expressionManager?.getExpression('happy'))vrm.expressionManager.setValue('happy',0);
   }
  }
+ if(vrm&&active!=='somersault')vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z)+jumpHeight;
  controls.update();
  renderer.render(scene,camera);
 }
