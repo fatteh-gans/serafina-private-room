@@ -77,7 +77,9 @@ renderer.domElement.addEventListener('pointerup',e=>{
 scene.add(new THREE.HemisphereLight(0xd9c5ff,0x21102f,2.2));
 const key=new THREE.DirectionalLight(0xe8d7ff,2.2);key.position.set(2,4,3);scene.add(key);
 const fill=new THREE.PointLight(0xa34cff,24,10);fill.position.set(-2,2,1);scene.add(fill);
-
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(16,16),new THREE.MeshStandardMaterial({color:0x171126,roughness:.95}));floor.rotation.x=-Math.PI/2;floor.position.y=-.03;scene.add(floor);
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(16,6),new THREE.MeshStandardMaterial({color:0x100a20,roughness:1}));wall.position.set(0,3,-3);scene.add(wall);
+const rug=new THREE.Mesh(new THREE.CircleGeometry(1.65,64),new THREE.MeshStandardMaterial({color:0x34204f,roughness:1}));rug.rotation.x=-Math.PI/2;rug.position.y=.005;scene.add(rug);
 
 /* Furnitur kamar dan detail lingkungan */
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
@@ -125,7 +127,7 @@ function roomBuild(){
  box(1.8,.05,.35,wood,0,5.55,-.5);
  const ceiling=new THREE.PointLight(0xc7a7ff,1.25,8);ceiling.position.set(0,4.8,0);scene.add(ceiling);
 }
-// Latar kamar dinonaktifkan: hanya background hitam.
+roomBuild();
 
 let vrm=null,mixer=null,idleAction=null,head=null,hips=null,spine=null,chest=null,neck=null,leftEye=null,rightEye=null,baseSpine=null,baseChest=null,baseHips=null,baseNeck=null,rightArm=null,leftArm=null,rightElbow=null,leftElbow=null,rightLeg=null,leftLeg=null,baseHead=null,baseRightArm=null,baseLeftArm=null,baseRightElbow=null,baseLeftElbow=null,actionUntil=0,actionStarted=0,active='',chatHistory=[],talking=false,mouthUntil=0;
 const loader=new GLTFLoader();loader.crossOrigin='anonymous';loader.register(parser=>new VRMLoaderPlugin(parser));loader.register(parser=>new VRMAnimationLoaderPlugin(parser));
