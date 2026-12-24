@@ -285,14 +285,14 @@ function animate(){
    if(active==='kneel'){if(rightLeg)rightLeg.rotation.x-=.85*fade;if(leftLeg)leftLeg.rotation.x-=.85*fade;}
    if(active==='point'&&rightArm)rightArm.rotation.z-=.9*fade;
    if(active==='walk'||active==='run'){
-    const speed=active==='run'?10:7,amp=active==='run'?.48:.30,gait=Math.sin(t*speed)*fade;
-    if(rightLeg)rightLeg.rotation.x+=gait*amp;
-    if(leftLeg)leftLeg.rotation.x-=gait*amp;
-    if(rightKnee)rightKnee.rotation.x+=Math.max(0,-gait)*.48*fade;
-    if(leftKnee)leftKnee.rotation.x+=Math.max(0,gait)*.48*fade;
-    if(rightArm)rightArm.rotation.x-=gait*.22;
-    if(leftArm)leftArm.rotation.x+=gait*.22;
-    vrm.scene.position.y=Math.abs(Math.sin(t*speed))*(active==='run'?.045:.022)*fade;
+    const gait=Math.sin(gaitPhase),liftR=Math.max(0,Math.cos(gaitPhase)),liftL=Math.max(0,Math.cos(gaitPhase+Math.PI)),stride=.20;
+    if(rightLeg)rightLeg.rotation.x+=gait*stride*fade;
+    if(leftLeg)leftLeg.rotation.x-=gait*stride*fade;
+    if(rightKnee)rightKnee.rotation.x+=liftR*.20*fade;
+    if(leftKnee)leftKnee.rotation.x+=liftL*.20*fade;
+    if(rightArm)rightArm.rotation.x-=gait*.08*fade;
+    if(leftArm)leftArm.rotation.x+=gait*.08*fade;
+    vrm.scene.position.y=Math.max(0,Math.sin(gaitPhase*2))*.004*fade;
    }
    if(active==='sit'){if(rightLeg)rightLeg.rotation.x-=.8*fade;if(leftLeg)leftLeg.rotation.x-=.8*fade;}
    if(active==='bow'&&hips)hips.rotation.x+=.28*fade;
