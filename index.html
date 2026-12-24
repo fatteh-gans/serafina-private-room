@@ -288,7 +288,7 @@ function animate(){
   if(now>mouthUntil&&!talking)closeMouth();
   if(vrm.expressionManager){
    const supportedMoods=['happy','relaxed','surprised','sad'];
-   for(const key of supportedMoods){if(vrm.expressionManager.getExpression(key))vrm.expressionManager.setValue(key,key===moodName&&now<moodUntil?.72:0);}
+   for(const key of supportedMoods){if(vrm.expressionManager.getExpression(key))vrm.expressionManager.setValue(key,(key===moodName && now < moodUntil) ? 0.72 : 0);}
    if(now>=moodUntil)moodName='';
    const blink=Math.pow(Math.max(0,Math.cos(t*.73+1.1)),34)*.82;
    vrm.expressionManager.setValue('blink',blink);
