@@ -13,6 +13,17 @@
 #status{max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .panel{position:fixed;left:12px;right:12px;bottom:12px;background:#100820f2;border:1px solid #7440a8;border-radius:18px;padding:12px;backdrop-filter:blur(14px)}
 #reply{min-height:22px;margin:0 2px 10px;color:#d9dcff}
+#chatToggle{position:fixed;right:16px;bottom:18px;z-index:8;border-radius:999px;padding:14px 19px;box-shadow:0 8px 28px #0008}
+.panel{display:none;z-index:9;bottom:82px;max-height:58vh;overflow:auto}
+.panel.open{display:block}
+#chatClose{float:right;padding:6px 10px}
+#controls{position:fixed;left:14px;bottom:18px;z-index:7;display:flex;align-items:end;gap:12px;pointer-events:none}
+#stickBase{width:116px;height:116px;border-radius:50%;background:#160d2bc9;border:2px solid #a66bd0;position:relative;pointer-events:auto;touch-action:none;box-shadow:0 4px 18px #0008}
+#stick{position:absolute;width:46px;height:46px;left:33px;top:33px;border-radius:50%;background:linear-gradient(140deg,#b66cff,#6730a9);border:2px solid #e5caff;pointer-events:none}
+#moveButtons{display:grid;grid-template-columns:repeat(2,62px);gap:7px;pointer-events:auto}
+#moveButtons button{padding:12px 5px;min-height:48px}
+#moveButtons button.active{background:#9b4bd1}
+#chatToggle{}
 .actions{display:flex;gap:8px;overflow:auto;padding-bottom:9px}
 button{background:#25143d;color:white;border:1px solid #7545a8;border-radius:12px;padding:10px 13px;white-space:nowrap;font-weight:600}
 button:active{transform:scale(.97)}button.primary{background:linear-gradient(120deg,#7130c9,#b05cff);border:0}
@@ -23,13 +34,24 @@ button:active{transform:scale(.97)}button.primary{background:linear-gradient(120
 <body>
 <div id="scene"></div>
 <div class="top"><div class="pill">SERAFINA · PRIVATE ROOM</div><div class="pill" id="status">Memuat model…</div></div>
-<div class="panel">
+<button id="chatToggle" class="primary" onclick="toggleChat()">💬 Chat AI</button>
+<div id="controls">
+ <div id="stickBase" aria-label="Analog gerak"><div id="stick"></div></div>
+ <div id="moveButtons">
+  <button id="crouchBtn" onpointerdown="setPose('crouch')" onpointerup="releasePose('crouch')" onpointercancel="releasePose('crouch')">🧎 Jongkok</button>
+  <button id="proneBtn" onclick="togglePose('prone')">⬇️ Tiarap</button>
+  <button onclick="jumpCharacter()">⬆️ Loncat</button>
+  <button onclick="resetCharacter()">↩️ Normal</button>
+ </div>
+</div>
+<div class="panel" id="chatPanel">
+<button id="chatClose" onclick="toggleChat()">✕</button>
 <p id="reply">Serafina sedang menunggu perintah.</p>
 <div class="actions">
 <button onclick="act('wave')">👋 Melambaikan tangan</button><button onclick="act('happy')">😊 Senyum</button><button onclick="act('nod')">🙂 Mengangguk</button><button onclick="act('tilt')">🤔 Miringkan kepala</button><button onclick="act('dance')">💃 Menari</button><button onclick="act('reset')">↩️ Kembali normal</button>
 </div>
 <div class="row"><input id="cmd" placeholder="Ajak Serafina ngobrol..."><button class="mic" id="mic" onclick="listen()">🎙️</button><button class="primary" id="sendBtn" onclick="send()">Kirim</button></div>
-<div class="hint">Ngobrol dengan AI · 🎙️ bicara · Serafina menjawab dengan suara dan ekspresi. Sentuh kepala untuk elus, tangan untuk tos, atau bahu untuk menyapa. Kamera: geser untuk memutar, cubit untuk zoom.</div>
+<div class="hint">Chat AI terbuka hanya saat tombol ditekan. Analog kiri untuk menggerakkan karakter. Tahan Jongkok, tekan Tiarap, atau Loncat.</div>
 </div>
 <script type="importmap">
 {
@@ -157,7 +179,8 @@ loader.load(IDLE_VRMA_URL,animationGltf=>{
 },undefined,animationError=>{console.error(animationError);status.textContent='Serafina online · mode cadangan';reply.textContent='Model aktif, tetapi animasi VRMA gagal diunduh. Mode gerakan cadangan digunakan.'});
 },undefined,error=>{console.error(error);status.textContent='Model gagal dimuat';reply.textContent='Gagal memuat VRM. Periksa koneksi dan akses file Raw GitHub.'});
 function say(message){reply.textContent=message}
-window.act=name=>{if(idleAction)idleAction.fadeOut(.18);active=name;actionStarted=performance.now();actionUntil=actionStarted+({headpat:1600,highfive:1700,shoulder:1400,jump:1100,somersault:1800,prone:5000,lie:5000,crawl:4500,kneel:3500,wave:2200,walk:3000,run:2500,sit:3500,bow:1800,clap:1800,spin:1800,dance:4200,point:1800,reset:700}[name]||2200);if(name==='reset'&&vrm){vrm.scene.position.set(0,0,0);vrm.scene.rotation.set(0,Math.PI,0)}const lines={headpat:'Serafina tersenyum saat kepalanya dielus. 💜',highfive:'Serafina membalas tos! 🙌',shoulder:'Serafina menoleh saat bahunya disentuh.',torso:'Serafina sedikit mundur dan tersenyum.',armtap:'Serafina menggerakkan lengannya.',foot:'Serafina melihat ke arah kakinya.',jump:'Serafina melompat! ✨',somersault:'Serafina mencoba salto! 🤸',prone:'Serafina tengkurap.',lie:'Serafina rebahan.',crawl:'Serafina merangkak.',kneel:'Serafina berlutut.',point:'Serafina menunjuk.',wave:'Serafina melambaikan tangan 👋',happy:'Serafina tersenyum 😊',nod:'Serafina mengangguk 🙂',tilt:'Serafina memiringkan kepala 🤔',dance:'Serafina mulai menari 💃',walk:'Serafina berjalan 🚶',run:'Serafina berlari 🏃',sit:'Serafina duduk 🪑',bow:'Serafina membungkuk 🙇',clap:'Serafina bertepuk tangan 👏',spin:'Serafina berputar 💫',reset:'Serafina kembali normal.'};say(lines[name]||'Serafina merespons.')};
+window.toggleChat=()=>document.querySelector('#chatPanel').classList.toggle('open');
+window.act=name=>{if(idleAction)idleAction.fadeOut(.18);active=name;actionStarted=performance.now();actionUntil=actionStarted+({headpat:1600,highfive:1700,shoulder:1400,jump:850,somersault:1800,prone:5000,crouch:5000,lie:5000,crawl:4500,kneel:3500,wave:2200,walk:3000,run:2500,sit:3500,bow:1800,clap:1800,spin:1800,dance:4200,point:1800,reset:700}[name]||2200);if(name==='reset'&&vrm){vrm.scene.position.set(0,0,0);vrm.scene.rotation.set(0,Math.PI,0)}const lines={headpat:'Serafina tersenyum saat kepalanya dielus. 💜',highfive:'Serafina membalas tos! 🙌',shoulder:'Serafina menoleh saat bahunya disentuh.',torso:'Serafina sedikit mundur dan tersenyum.',armtap:'Serafina menggerakkan lengannya.',foot:'Serafina melihat ke arah kakinya.',jump:'Serafina melompat! ✨',somersault:'Serafina mencoba salto! 🤸',prone:'Serafina tengkurap.',crouch:'Serafina jongkok.',lie:'Serafina rebahan.',crawl:'Serafina merangkak.',kneel:'Serafina berlutut.',point:'Serafina menunjuk.',wave:'Serafina melambaikan tangan 👋',happy:'Serafina tersenyum 😊',nod:'Serafina mengangguk 🙂',tilt:'Serafina memiringkan kepala 🤔',dance:'Serafina mulai menari 💃',walk:'Serafina berjalan 🚶',run:'Serafina berlari 🏃',sit:'Serafina duduk 🪑',bow:'Serafina membungkuk 🙇',clap:'Serafina bertepuk tangan 👏',spin:'Serafina berputar 💫',reset:'Serafina kembali normal.'};say(lines[name]||'Serafina merespons.')};
 function detectAction(text){const s=text.toLowerCase();if(/salto|jungkir balik|somersault/.test(s))return'somersault';if(/tengkurap|telungkup|tiarap/.test(s))return'prone';if(/rebahan|berbaring|tiduran|telentang/.test(s))return'lie';if(/merangkak|merayap/.test(s))return'crawl';if(/berlutut|lutut ke lantai/.test(s))return'kneel';if(/menunjuk|tunjuk/.test(s))return'point';if(/loncat|melompat|lompat/.test(s))return'jump';if(/dadah|lambaikan|melambai/.test(s))return'wave';if(/jalan|berjalan/.test(s))return'walk';if(/lari|berlari/.test(s))return'run';if(/duduk/.test(s))return'sit';if(/berdiri|bangun/.test(s))return'stand';if(/bungkuk|membungkuk|hormat/.test(s))return'bow';if(/tepuk tangan|bertepuk/.test(s))return'clap';if(/putar|berputar|spin/.test(s))return'spin';if(/nari|menari|dance/.test(s))return'dance';if(/senyum|tersenyum/.test(s))return'happy';if(/angguk|mengangguk/.test(s))return'nod';if(/miringkan kepala/.test(s))return'tilt';if(/normal|diam|berhenti|reset/.test(s))return'reset';return null}
 async function askAI(message){
  const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history:chatHistory.slice(-12)})});
@@ -202,11 +225,37 @@ window.listen=()=>{
  recognition.start();
 };
 document.querySelector('#cmd').addEventListener('keydown',event=>{if(event.key==='Enter')send()});
+let joystick={x:0,y:0},moving=false,poseHold='';
+const stickBase=document.querySelector('#stickBase'),stick=document.querySelector('#stick');
+let stickPointer=null;
+stickBase.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stickBase.setPointerCapture(e.pointerId);moveStick(e)});
+stickBase.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)moveStick(e)});
+function moveStick(e){
+ const r=stickBase.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=e.clientX-cx,dy=e.clientY-cy,limit=34,len=Math.hypot(dx,dy)||1;
+ if(len>limit){dx=dx/len*limit;dy=dy/len*limit}
+ joystick.x=dx/limit;joystick.y=dy/limit;moving=Math.hypot(joystick.x,joystick.y)>.12;
+ stick.style.transform=`translate(${dx}px,${dy}px)`;
+}
+function endStick(){stickPointer=null;joystick={x:0,y:0};moving=false;stick.style.transform='translate(0,0)'}
+stickBase.addEventListener('pointerup',endStick);stickBase.addEventListener('pointercancel',endStick);
+window.setPose=name=>{poseHold=name;act(name);document.querySelector('#crouchBtn').classList.add('active')};
+window.releasePose=name=>{if(poseHold===name){poseHold='';document.querySelector('#crouchBtn').classList.remove('active');act('reset')}};
+window.togglePose=name=>{if(active===name){act('reset');document.querySelector('#proneBtn').classList.remove('active')}else{act(name);document.querySelector('#proneBtn').classList.add('active')}};
+window.jumpCharacter=()=>{act('jump');};
+window.resetCharacter=()=>{poseHold='';document.querySelector('#crouchBtn').classList.remove('active');document.querySelector('#proneBtn').classList.remove('active');act('reset')};
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);
  const dt=clock.getDelta(),now=performance.now(),t=now/1000;
  if(vrm){
+  if(moving&&active!=='prone'&&active!=='lie'){
+   const forward=new THREE.Vector3(-joystick.x,0,-joystick.y).applyAxisAngle(new THREE.Vector3(0,1,0),camera.rotation.y);
+   vrm.scene.position.x+=forward.x*dt*1.65;vrm.scene.position.z+=forward.z*dt*1.65;
+   vrm.scene.position.x=THREE.MathUtils.clamp(vrm.scene.position.x,-3.8,3.8);
+   vrm.scene.position.z=THREE.MathUtils.clamp(vrm.scene.position.z,-2.2,2.6);
+   if(Math.hypot(forward.x,forward.z)>.1)vrm.scene.rotation.y=Math.atan2(forward.x,forward.z)+Math.PI;
+  }
   if(mixer)mixer.update(dt);
   vrm.update(dt);
   if(now>mouthUntil&&!talking)closeMouth();
@@ -227,6 +276,7 @@ function animate(){
    if(active==='jump')vrm.scene.position.y=Math.max(0,Math.sin(progress*Math.PI)*.36);
    if(active==='somersault'){vrm.scene.position.y=.12+Math.sin(progress*Math.PI)*.65;vrm.scene.rotation.x=progress*Math.PI*2;}
    if(active==='prone'){vrm.scene.position.y=.82;vrm.scene.rotation.x=-Math.PI/2;}
+   if(active==='crouch'){if(rightLeg)rightLeg.rotation.x-=.85*fade;if(leftLeg)leftLeg.rotation.x-=.85*fade;vrm.scene.position.y=-.18*fade;}
    if(active==='lie'){vrm.scene.position.y=.82;vrm.scene.rotation.x=Math.PI/2;}
    if(active==='crawl'){vrm.scene.position.y=.16;vrm.scene.rotation.x=-.42;if(rightLeg)rightLeg.rotation.x=Math.sin(t*7)*.35;if(leftLeg)leftLeg.rotation.x=-Math.sin(t*7)*.35;}
    if(active==='kneel'){if(rightLeg)rightLeg.rotation.x-=.85*fade;if(leftLeg)leftLeg.rotation.x-=.85*fade;}
