@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Serafina Private Room</title>
+<title>Serafina Overworld</title>
 <style>
 :root{color-scheme:dark;--bg:#080514;--panel:#100a20;--line:#563080;--accent:#a65cff;--txt:#f5edff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px system-ui,sans-serif;overflow:hidden}
@@ -33,13 +33,14 @@ button:active{transform:scale(.97)}button.primary{background:linear-gradient(120
 </head>
 <body>
 <div id="scene"></div>
-<div class="top"><div class="pill">SERAFINA · PRIVATE ROOM</div><div class="pill" id="status">Memuat model…</div></div>
+<div class="top"><div class="pill">SERAFINA · OVERWORLD</div><div class="pill" id="status">Memuat model…</div></div>
 <button id="chatToggle" class="primary" onclick="toggleChat()">💬 Chat AI</button>
 <div id="controls">
  <div id="stickBase" aria-label="Analog gerak"><div id="stick"></div></div>
  <div id="moveButtons">
   <button id="crouchBtn" onpointerdown="setPose('crouch')" onpointerup="releasePose('crouch')" onpointercancel="releasePose('crouch')">🧎 Jongkok</button>
   <button id="proneBtn" onclick="togglePose('prone')">⬇️ Tiarap</button>
+  <button id="runBtn" onpointerdown="setSprint(true)" onpointerup="setSprint(false)" onpointercancel="setSprint(false)" onpointerleave="setSprint(false)">🏃 Lari</button>
   <button onclick="jumpCharacter()">⬆️ Loncat</button>
   <button onclick="resetCharacter()">↩️ Normal</button>
  </div>
@@ -48,10 +49,10 @@ button:active{transform:scale(.97)}button.primary{background:linear-gradient(120
 <button id="chatClose" onclick="toggleChat()">✕</button>
 <p id="reply">Serafina sedang menunggu perintah.</p>
 <div class="actions">
-<button onclick="act('wave')">👋 Melambaikan tangan</button><button onclick="act('happy')">😊 Senyum</button><button onclick="act('nod')">🙂 Mengangguk</button><button onclick="act('tilt')">🤔 Miringkan kepala</button><button onclick="act('dance')">💃 Menari</button><button onclick="act('reset')">↩️ Kembali normal</button>
+<button onclick="act('wave')">👋 Melambaikan tangan</button><button onclick="act('happy')">😊 Senyum</button><button onclick="act('nod')">🙂 Mengangguk</button><button onclick="mood('happy')">💜 Ceria</button><button onclick="mood('relaxed')">😌 Santai</button><button onclick="mood('surprised')">😮 Kaget</button><button onclick="mood('sad')">😔 Sedih</button><button onclick="act('tilt')">🤔 Miringkan kepala</button><button onclick="act('dance')">💃 Menari</button><button onclick="act('reset')">↩️ Kembali normal</button>
 </div>
 <div class="row"><input id="cmd" placeholder="Ajak Serafina ngobrol..."><button class="mic" id="mic" onclick="listen()">🎙️</button><button class="primary" id="sendBtn" onclick="send()">Kirim</button></div>
-<div class="hint">Chat AI terbuka hanya saat tombol ditekan. Analog kiri untuk menggerakkan karakter. Tahan Jongkok, tekan Tiarap, atau Loncat.</div>
+<div class="hint">Chat AI terbuka hanya saat tombol ditekan. Analog kiri untuk menggerakkan karakter. Jelajahi dunia terbuka. Analog kiri untuk bergerak, tahan Lari untuk sprint.</div>
 </div>
 <script type="importmap">
 {
@@ -70,10 +71,10 @@ import {VRMAnimationLoaderPlugin,createVRMAnimationClip,VRMLookAtQuaternionProxy
 const MODEL_URL='https://raw.githubusercontent.com/fatteh-gans/serafina-private-room/main/4040707564161008495.vrm';
 const IDLE_VRMA_URL='https://raw.githubusercontent.com/pixiv/ChatVRM/main/public/idle_loop.vrma';
 const host=document.querySelector('#scene'),status=document.querySelector('#status'),reply=document.querySelector('#reply');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x080514);scene.fog=null;
-const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,100);camera.position.set(0,1.45,4.8);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.05,0);controls.enableDamping=true;controls.minDistance=2;controls.maxDistance=8;controls.maxPolarAngle=Math.PI*.85;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9e8);scene.fog=new THREE.Fog(0x9bc9e8,32,105);
+const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,100);camera.position.set(0,2.8,7.5);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.05,0);controls.enableDamping=true;controls.minDistance=2.5;controls.maxDistance=18;controls.maxPolarAngle=Math.PI*.48;
 const touchRay=new THREE.Raycaster(),touchPoint=new THREE.Vector2();
 let touchStart=null;
 renderer.domElement.addEventListener('pointerdown',e=>{touchStart={x:e.clientX,y:e.clientY};});
@@ -96,62 +97,141 @@ renderer.domElement.addEventListener('pointerup',e=>{
  else if(p.y<=.12){act('foot');}
 });
 
-scene.add(new THREE.HemisphereLight(0xd9c5ff,0x21102f,2.2));
-const key=new THREE.DirectionalLight(0xe8d7ff,2.2);key.position.set(2,4,3);scene.add(key);
-const fill=new THREE.PointLight(0xa34cff,24,10);fill.position.set(-2,2,1);scene.add(fill);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(16,16),new THREE.MeshStandardMaterial({color:0x171126,roughness:.95}));floor.rotation.x=-Math.PI/2;floor.position.y=-.03;scene.add(floor);
-const wall=new THREE.Mesh(new THREE.PlaneGeometry(16,6),new THREE.MeshStandardMaterial({color:0x100a20,roughness:1}));wall.position.set(0,3,-3);scene.add(wall);
-const rug=new THREE.Mesh(new THREE.CircleGeometry(1.65,64),new THREE.MeshStandardMaterial({color:0x34204f,roughness:1}));rug.rotation.x=-Math.PI/2;rug.position.y=.005;scene.add(rug);
-
-/* Furnitur kamar dan detail lingkungan */
+scene.add(new THREE.HemisphereLight(0xe4f4ff,0x526b3e,2.1));
+const sun=new THREE.DirectionalLight(0xfff1cf,2.5);sun.position.set(-18,32,12);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;sun.shadow.camera.near=.5;sun.shadow.camera.far=110;sun.shadow.bias=-.00018;scene.add(sun);
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
-const wood=mat(0x382342),woodLight=mat(0x63416b),fabric=mat(0x49315f),cream=mat(0xc9b9d5),metal=mat(0x51465f,.35,.65);
 function box(w,h,d,material,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);parent.add(o);return o}
-function cyl(rt,rb,h,material,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),material);o.position.set(x,y,z);parent.add(o);return o}
-function roomBuild(){
- // Dinding samping, lis bawah, dan panel dekoratif
- const sideMat=mat(0x130d24),trim=mat(0x5b3b70);
- box(.12,5.8,8,sideMat,-5,2.9,0);box(.12,5.8,8,sideMat,5,2.9,0);
- box(10,.18,.12,trim,0,.12,-2.92);
- for(let x=-4.5;x<=4.5;x+=1.5){box(.025,2.2,.035,trim,x,2,-2.91)}
- // Jendela besar dengan cahaya malam
- box(2.75,2.05,.12,wood,-2.25,2.8,-2.78);
- const night=mat(0x182b50,.35);box(2.48,1.78,.04,night,-2.25,2.82,-2.69);
- for(let x=-3.45;x<=-1.05;x+=.6)box(.025,1.75,.025,mat(0x64769b),x,2.82,-2.65);
- box(2.5,.035,.035,metal,-2.25,2.82,-2.63);box(.035,1.8,.035,metal,-2.25,2.82,-2.63);
- const curtain=mat(0x382044);box(.42,2.35,.18,curtain,-3.85,2.65,-2.55);box(.42,2.35,.18,curtain,-.65,2.65,-2.55);
- box(3.7,.07,.08,metal,-2.25,4.02,-2.55);
- // Ranjang sisi kiri, kasur, selimut, bantal, kaki ranjang
- const bed= new THREE.Group();bed.position.set(-3.15,0,-.15);scene.add(bed);
- box(2.25,.28,3.05,wood,0,.38,0,bed);box(2.12,.28,2.9,cream,0,.62,0,bed);
- box(2.1,.22,1.75,fabric,0,.83,.48,bed);box(.92,.18,.55,cream,-.53,.88,-.88,bed);box(.92,.18,.55,cream,.53,.88,-.88,bed);
- box(2.35,1.15,.18,wood,0,1.03,-1.55,bed);
- for(const x of [-.92,.92])for(const z of [-1.28,1.28])box(.12,.38,.12,wood,x,.2,z,bed);
- // Meja samping dan lampu hangat
- box(.85,.12,.72,woodLight,-1.65,.9,-1.85);box(.78,.72,.65,wood,-1.65,.52,-1.85);
- cyl(.22,.3,.04,metal,-1.65,1.02,-1.85);cyl(.11,.16,.42,woodLight,-1.65,1.24,-1.85);
- const shade=new THREE.Mesh(new THREE.CylinderGeometry(.28,.18,.34,24),mat(0xffdca0,.45));shade.position.set(-1.65,1.62,-1.85);scene.add(shade);
- const lamp=new THREE.PointLight(0xffc77d,2.2,4);lamp.position.set(-1.65,1.7,-1.85);scene.add(lamp);
- // Meja belajar dan monitor di sisi kanan
- box(2.15,.13,.82,woodLight,3.45,1.05,-1.65);box(2,.8,.7,wood,3.45,.55,-1.65);
- for(const x of [2.65,4.25])box(.1,1,.1,metal,x,.52,-1.65);
- box(1.05,.68,.08,metal,3.45,1.55,-1.93);box(.94,.56,.025,mat(0x263451,.25),3.45,1.56,-1.87);
- box(.35,.04,.25,metal,3.45,1.18,-1.72);
- // Rak buku dan buku-buku
- box(1.35,2.25,.35,wood,4.35,1.45,1.1);
- for(const y of [.65,1.35,2.05]){box(1.22,.07,.42,woodLight,4.35,y,1.1);for(let i=0;i<5;i++)box(.13,.42+((i%2)*.12),.22,mat([0x744c83,0x9b6b8e,0x454f79,0xb18b72,0x63517c][i]),3.9+i*.2,y+.23,1.02)}
- // Tanaman hias dan pot
- cyl(.22,.28,.36,woodLight,2.25,.2,1.2);cyl(.025,.025,.9,mat(0x426b4d),2.25,.78,1.2);
- for(let i=0;i<7;i++){const a=i*Math.PI*2/7;const leaf=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),mat(0x477b58));leaf.scale.set(.55,1.8,.45);leaf.position.set(2.25+Math.cos(a)*.25,1.13+Math.sin(i*2)*.12,1.2+Math.sin(a)*.2);leaf.rotation.z=-Math.cos(a)*.55;scene.add(leaf)}
- // Karpet lapis, bingkai gambar, lampu plafon
- const ring=new THREE.Mesh(new THREE.RingGeometry(1.48,1.57,64),mat(0x9b6cc0));ring.rotation.x=-Math.PI/2;ring.position.y=.012;scene.add(ring);
- box(1.05,.82,.06,woodLight,1.35,2.55,-2.83);box(.9,.67,.025,mat(0x40375f),1.35,2.55,-2.78);
- box(1.8,.05,.35,wood,0,5.55,-.5);
- const ceiling=new THREE.PointLight(0xc7a7ff,1.25,8);ceiling.position.set(0,4.8,0);scene.add(ceiling);
+function cyl(rt,rb,h,material,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),material);o.position.set(x,y,z);parent.add(o);return o}
+const grass=mat(0x477b45),pathMat=mat(0xb8a078),trunk=mat(0x65452d),leafMats=[mat(0x286b45),mat(0x367c49),mat(0x4c8a4c)],rockMat=mat(0x777d78);
+// Terrain bersegmen dengan kontur bukit lembut agar dunia tidak terlihat seperti lantai datar.
+const terrainGeo=new THREE.PlaneGeometry(220,220,180,180);
+const terrainPos=terrainGeo.attributes.position;
+for(let i=0;i<terrainPos.count;i++){
+ const x=terrainPos.getX(i),z=-terrainPos.getY(i);
+ const raw=Math.sin(x*.075)*.42+Math.cos(z*.061)*.34+Math.sin((x+z)*.035)*.58;
+ const riverFlatten=THREE.MathUtils.clamp(1-Math.abs(x+z+13)/7,0,1);
+ const h=THREE.MathUtils.lerp(raw,-.075,riverFlatten);
+ terrainPos.setZ(i,h);
 }
-roomBuild();
+terrainGeo.computeVertexNormals();
+const grassTextureCanvas=document.createElement('canvas');grassTextureCanvas.width=256;grassTextureCanvas.height=256;
+const grassCtx=grassTextureCanvas.getContext('2d');grassCtx.fillStyle='#668d4e';grassCtx.fillRect(0,0,256,256);
+for(let i=0;i<5200;i++){const shade=70+Math.random()*75;grassCtx.fillStyle='rgba('+Math.floor(shade*.72)+','+Math.floor(shade)+','+Math.floor(shade*.58)+','+(Math.random()*.24)+')';grassCtx.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*3,1+Math.random()*3);}
+const grassTexture=new THREE.CanvasTexture(grassTextureCanvas);grassTexture.wrapS=grassTexture.wrapT=THREE.RepeatWrapping;grassTexture.repeat.set(24,24);grassTexture.colorSpace=THREE.SRGBColorSpace;
+const terrainMat=new THREE.MeshStandardMaterial({map:grassTexture,color:0xffffff,roughness:1});
+const ground=new THREE.Mesh(terrainGeo,terrainMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.04;scene.add(ground);
+const trail=new THREE.CatmullRomCurve3([new THREE.Vector3(0,.012,5),new THREE.Vector3(-3,.012,0),new THREE.Vector3(-1,.012,-7),new THREE.Vector3(5,.012,-14),new THREE.Vector3(2,.012,-23),new THREE.Vector3(9,.012,-34)]);
+const trailMesh=new THREE.Mesh(new THREE.TubeGeometry(trail,90,1.35,8,false),pathMat);trailMesh.position.y=-.01;trailMesh.scale.y=.012;scene.add(trailMesh);
+function tree(x,z,scale=1,variant=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
+ cyl(.22,.34,2.2,trunk,0,1.1,0,g);
+ if(variant%2===0){for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.ConeGeometry(1.15-i*.19,1.8,8),leafMats[(variant+i)%leafMats.length]);crown.position.y=2.05+i*.78;g.add(crown)}}
+ else{const crown=new THREE.Mesh(new THREE.SphereGeometry(1.25,10,8),leafMats[variant%leafMats.length]);crown.position.y=3.1;crown.scale.set(1,1.15,1);g.add(crown)}
+}
+function rock(x,z,scale=1){const o=new THREE.Mesh(new THREE.DodecahedronGeometry(.65,0),rockMat);o.position.set(x,.28*scale,z);o.scale.set(scale,scale*.7,scale*1.15);o.rotation.set(.2,x*.13,z*.11);scene.add(o)}
+for(let i=0;i<95;i++){const angle=i*2.399,rad=13+Math.sqrt(i)*3.25,x=Math.cos(angle)*rad,z=Math.sin(angle)*rad;if(Math.abs(x)<5&&z>-8&&z<8)continue;tree(x,z,.72+(i%5)*.13,i%6)}
+for(let i=0;i<36;i++){const x=Math.sin(i*12.3)*18,z=Math.cos(i*7.7)*22;rock(x,z,.55+(i%4)*.22)}
+for(let i=0;i<100;i++){const x=Math.sin(i*8.13)*22,z=Math.cos(i*4.71)*26;if(Math.abs(x)<2.5&&z>-7&&z<7)continue;const bush=new THREE.Mesh(new THREE.SphereGeometry(.24+(i%3)*.08,8,6),leafMats[i%3]);bush.position.set(x,.18,z);bush.scale.y=.7;scene.add(bush)}
+const hillMat=mat(0x668c5a);
+for(let i=0;i<18;i++){const h=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),hillMat);h.scale.set(7+(i%4)*2,2.5+(i%3),5+(i%5));h.position.set(Math.sin(i*2.4)*48,-1.2,Math.cos(i*1.7)*48);scene.add(h)}
 
-let vrm=null,mixer=null,idleAction=null,head=null,hips=null,spine=null,chest=null,neck=null,leftEye=null,rightEye=null,baseSpine=null,baseChest=null,baseHips=null,baseNeck=null,rightArm=null,leftArm=null,rightElbow=null,leftElbow=null,rightLeg=null,leftLeg=null,rightKnee=null,leftKnee=null,baseHead=null,baseRightArm=null,baseLeftArm=null,baseRightElbow=null,baseLeftElbow=null,actionUntil=0,actionStarted=0,active='',chatHistory=[],talking=false,mouthUntil=0;
+// --- Overworld detail pass: river, bridge, village, forest floor and landmarks ---
+function ribbonFromCurve(curve,width,material,yOffset=0){
+ const points=curve.getPoints(180),verts=[],uv=[],indices=[];
+ for(let i=0;i<points.length;i++){
+  const p=points[i],t=curve.getTangentAt(i/(points.length-1)).normalize();
+  const side=new THREE.Vector3(-t.z,0,t.x).normalize();
+  const a=p.clone().addScaledVector(side,width*.5);const b=p.clone().addScaledVector(side,-width*.5);
+  a.y+=yOffset;b.y+=yOffset;verts.push(a.x,a.y,a.z,b.x,b.y,b.z);uv.push(0,i/12,1,i/12);
+  if(i<points.length-1){const n=i*2;indices.push(n,n+1,n+2,n+1,n+3,n+2);}
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,material);mesh.frustumCulled=false;scene.add(mesh);return mesh;
+}
+const riverCurve=new THREE.CatmullRomCurve3([
+ new THREE.Vector3(-31,.05,18),new THREE.Vector3(-21,.02,7),new THREE.Vector3(-10,.02,-1),
+ new THREE.Vector3(1,.025,-10),new THREE.Vector3(13,.02,-20),new THREE.Vector3(28,.04,-34),new THREE.Vector3(39,.08,-48)
+]);
+const waterMat=new THREE.MeshPhysicalMaterial({color:0x398eaa,roughness:.18,metalness:.12,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.08});
+ribbonFromCurve(riverCurve,4.8,waterMat,.035);
+const bankMat=mat(0x887b5b);
+ribbonFromCurve(riverCurve,6.6,bankMat,-.045);
+const bridge=new THREE.Group();bridge.position.set(0,.17,-9.2);bridge.rotation.y=-.72;scene.add(bridge);
+const bridgeStone=mat(0x77766b),woodDeck=mat(0x75543a),railMat=mat(0x523a2d);
+for(let side of [-1,1]){
+ box(.55,.72,5.9,bridgeStone,side*2.35,-.28,0,bridge);
+ box(.22,.22,6.3,railMat,side*1.72,.8,0,bridge);
+ for(let z=-2.5;z<=2.6;z+=.85){box(.18,.9,.18,railMat,side*1.72,.35,z,bridge);box(.18,.18,.18,woodDeck,side*1.72,.87,z,bridge);}
+}
+for(let z=-2.85;z<=2.85;z+=.38)box(3.6,.16,.34,woodDeck,0,.28,z,bridge);
+for(let x of [-1.5,1.5])box(.2,.22,6.1,woodDeck,x,.25,0,bridge);
+// Stone river edges and stepping stones.
+for(let i=0;i<34;i++){
+ const p=riverCurve.getPoint((i+1)/36),t=riverCurve.getTangent((i+1)/36),side=new THREE.Vector3(-t.z,0,t.x).normalize();
+ for(const sign of [-1,1]){const pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(.24+(i%3)*.08,0),rockMat);pebble.position.copy(p).addScaledVector(side,sign*(2.8+(i%4)*.16));pebble.position.y=.05;pebble.scale.set(1,.55,1.3);scene.add(pebble);}
+}
+// Small village with varied silhouettes, timber frames, windows, doors and roofs.
+const wallMats=[mat(0xd0b991),mat(0xb7a17e),mat(0xc8c1a7),mat(0x9f987d)];
+const roofMats=[mat(0x65443a),mat(0x485b53),mat(0x765044)];
+const timber=mat(0x55402e),glass= new THREE.MeshStandardMaterial({color:0x91b7c2,roughness:.22,metalness:.1}),doorMat=mat(0x49372b);
+function house(x,z,s=1,variant=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g);
+ const w=3.8,h=2.55,d=3.3;
+ box(w,h,d,wallMats[variant%wallMats.length],0,h/2,0,g);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(3.05,2.25,4),roofMats[variant%roofMats.length]);roof.position.y=h+1.05;roof.rotation.y=Math.PI/4;roof.scale.z=1.05;g.add(roof);
+ // Dark fascia and exposed corner timbers.
+ for(const xx of [-1.78,1.78])for(const zz of [-1.48,1.48])box(.13,h,.13,timber,xx,h/2,zz,g);
+ box(1.9,.13,.13,timber,0,2.25,1.68,g);
+ // Front door, lintel, windows and shutters.
+ box(.82,1.65,.12,doorMat,-.15,.83,1.72,g);
+ box(.98,.12,.18,timber,-.15,1.72,1.72,g);
+ for(const wx of [-1.25,1.18]){
+  box(.72,.78,.13,timber,wx,1.42,1.72,g);box(.55,.61,.06,glass,wx,1.43,1.8,g);
+  box(.08,.68,.07,timber,wx,1.43,1.85,g);box(.64,.07,.07,timber,wx,1.43,1.85,g);
+ }
+ // Porch canopy and posts.
+ box(2.3,.13,1.1,roofMats[(variant+1)%3],0,2.05,2.02,g);
+ for(const xx of [-.95,.95])box(.12,1.95,.12,timber,xx,1.02,2.38,g);
+ // Chimney.
+ box(.42,1.2,.42,mat(0x76685c),1.15,3.25,-.55,g);
+ for(let i=0;i<3;i++)box(.46,.09,.46,mat(0x5e554e),1.15,3.75+i*.08,-.55,g);
+ // Foundation and path stones.
+ box(4,.18,3.5,bridgeStone,0,.08,0,g);
+ for(let i=0;i<5;i++){const stone=new THREE.Mesh(new THREE.BoxGeometry(.44,.07,.38),mat(0x9a927e));stone.position.set(-.15,.13,2.9+i*.65);g.add(stone);}
+ return g;
+}
+house(17,-17,1.05,0);house(25,-14,.82,1);house(18,-25,.76,2);house(31,-23,.92,3);house(9,-22,.68,1);
+const villagePath=new THREE.CatmullRomCurve3([new THREE.Vector3(8,.03,-10),new THREE.Vector3(14,.03,-14),new THREE.Vector3(19,.03,-18),new THREE.Vector3(26,.03,-22),new THREE.Vector3(33,.03,-27)]);
+const villageRoadMat=mat(0xa99470);ribbonFromCurve(villagePath,2.8,villageRoadMat,.015);
+// Fence sections, gates and warm lantern posts.
+function fence(x,z,length,angle=0){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=angle;scene.add(g);for(let i=0;i<=length;i++){box(.13,1.05,.13,railMat,-length*.5+i,.52,0,g);if(i<length){box(1,.13,.13,woodDeck,-length*.5+i+.5,.78,0,g);box(1,.13,.13,woodDeck,-length*.5+i+.5,.35,0,g);}}}
+fence(14,-12,7,.2);fence(29,-12,8,-.2);fence(13,-28,7,-.1);
+function lantern(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyl(.09,.12,2.3,railMat,0,1.15,0,g);box(.5,.08,.5,timber,0,2.35,0,g);const glow=new THREE.Mesh(new THREE.BoxGeometry(.27,.42,.27),new THREE.MeshBasicMaterial({color:0xffd58a}));glow.position.y=2.08;g.add(glow);const light=new THREE.PointLight(0xffc879,.8,7);light.position.y=2.1;g.add(light);}
+lantern(14,-14);lantern(27,-18);lantern(19,-26);
+// More organic broadleaf trees: clustered crowns, visible branches and varied foliage.
+function broadTree(x,z,s=1,seed=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g);
+ cyl(.2,.36,2.8,trunk,0,1.4,0,g);
+ for(let k=0;k<4;k++){const branch=cyl(.075,.13,1.25,trunk,0,2.15,0,g);branch.rotation.z=(k%2?1:-1)*(.42+k*.08);branch.rotation.x=(k-1.5)*.17;branch.position.x=(k%2?1:-1)*.35;branch.position.y=2.25;}
+ for(let k=0;k<7;k++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.9+(k%3)*.13,1),leafMats[(seed+k)%3]);const a=k*2.399;crown.position.set(Math.cos(a)*.78,2.9+(k%3)*.42,Math.sin(a)*.72);crown.scale.set(1.05,.92,1);g.add(crown);}
+}
+for(let i=0;i<42;i++){const a=i*2.4,r=23+Math.sqrt(i)*2.3;broadTree(Math.cos(a)*r,Math.sin(a)*r,.8+(i%4)*.12,i%3);}
+// Grass tufts and small flowers along the trail.
+const flowerMats=[mat(0xf0d7d0),mat(0xe8d98d),mat(0xd9c8ef)];
+for(let i=0;i<170;i++){
+ const x=Math.sin(i*19.13)*28,z=Math.cos(i*7.31)*34;
+ if(Math.abs(x)<3&&z>-12&&z<8)continue;
+ const tuft=new THREE.Group();tuft.position.set(x,.02,z);scene.add(tuft);
+ for(let k=0;k<3;k++){const blade=new THREE.Mesh(new THREE.ConeGeometry(.035,.34,4),mat(0x47733b));blade.position.set((k-1)*.08,.17,0);blade.rotation.z=(k-1)*.24;tuft.add(blade);}
+ if(i%5===0){const bloom=new THREE.Mesh(new THREE.SphereGeometry(.09,7,6),flowerMats[i%3]);bloom.position.y=.34;tuft.add(bloom);}
+}
+// Distant layered mountain ridge to give the horizon scale.
+const mountainMats=[mat(0x718d80),mat(0x829b89),mat(0x9eaa91)];
+for(let i=0;i<20;i++){const peak=new THREE.Mesh(new THREE.ConeGeometry(8+(i%4)*2,11+(i%5)*2,7),mountainMats[i%3]);peak.position.set(-85+i*9,-.3,-76-(i%3)*5);peak.rotation.y=i*.37;scene.add(peak);}
+
+const sunBall=new THREE.Mesh(new THREE.SphereGeometry(3,16,12),new THREE.MeshBasicMaterial({color:0xffe5a3}));sunBall.position.set(-35,42,-65);scene.add(sunBall);
+for(let i=0;i<12;i++){const cloud=new THREE.Group();cloud.position.set(Math.sin(i*4)*48,20+(i%4)*3,-35-i*8);scene.add(cloud);for(let j=0;j<4;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(2.2+(j%2)*.7,10,8),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.72}));puff.position.set(j*2.2,Math.sin(j)*.6,0);cloud.add(puff)}}
+let proceduralPose=[];let moodName='',moodUntil=0;let vrm=null,mixer=null,idleAction=null,head=null,hips=null,spine=null,chest=null,neck=null,leftEye=null,rightEye=null,baseSpine=null,baseChest=null,baseHips=null,baseNeck=null,rightArm=null,leftArm=null,rightElbow=null,leftElbow=null,rightLeg=null,leftLeg=null,rightKnee=null,leftKnee=null,baseHead=null,baseRightArm=null,baseLeftArm=null,baseRightElbow=null,baseLeftElbow=null,actionUntil=0,actionStarted=0,active='',chatHistory=[],talking=false,mouthUntil=0;
 const loader=new GLTFLoader();loader.crossOrigin='anonymous';loader.register(parser=>new VRMLoaderPlugin(parser));loader.register(parser=>new VRMAnimationLoaderPlugin(parser));
 status.textContent='Mengunduh Serafina…';
 loader.load(MODEL_URL,gltf=>{
@@ -162,6 +242,7 @@ vrm.scene.rotation.y=Math.PI;scene.add(vrm.scene);
 const humanoid=vrm.humanoid;
 
 head=humanoid?.getNormalizedBoneNode('head');hips=humanoid?.getNormalizedBoneNode('hips');spine=humanoid?.getNormalizedBoneNode('spine');chest=humanoid?.getNormalizedBoneNode('chest');neck=humanoid?.getNormalizedBoneNode('neck');leftEye=humanoid?.getNormalizedBoneNode('leftEye');rightEye=humanoid?.getNormalizedBoneNode('rightEye');if(spine)baseSpine=spine.rotation.clone();if(chest)baseChest=chest.rotation.clone();if(hips)baseHips=hips.rotation.clone();if(neck)baseNeck=neck.rotation.clone();rightLeg=humanoid?.getNormalizedBoneNode('rightUpperLeg');leftLeg=humanoid?.getNormalizedBoneNode('leftUpperLeg');rightKnee=humanoid?.getNormalizedBoneNode('rightLowerLeg');leftKnee=humanoid?.getNormalizedBoneNode('leftLowerLeg');rightArm=humanoid?.getNormalizedBoneNode('rightUpperArm');leftArm=humanoid?.getNormalizedBoneNode('leftUpperArm');rightElbow=humanoid?.getNormalizedBoneNode('rightLowerArm');leftElbow=humanoid?.getNormalizedBoneNode('leftLowerArm');if(head)baseHead=head.rotation.clone();if(rightArm)baseRightArm=rightArm.rotation.clone();if(leftArm)baseLeftArm=leftArm.rotation.clone();if(rightElbow)baseRightElbow=rightElbow.rotation.clone();if(leftElbow)baseLeftElbow=leftElbow.rotation.clone();
+proceduralPose=[head,hips,spine,chest,neck,rightArm,leftArm,rightElbow,leftElbow,rightLeg,leftLeg,rightKnee,leftKnee].filter(Boolean).map(node=>({node,base:node.rotation.clone()}));
 if(vrm.lookAt){const lookProxy=new VRMLookAtQuaternionProxy(vrm.lookAt);lookProxy.name='lookAtQuaternionProxy';vrm.scene.add(lookProxy);}
 status.textContent='Memuat animasi natural…';
 loader.load(IDLE_VRMA_URL,animationGltf=>{
@@ -179,6 +260,7 @@ loader.load(IDLE_VRMA_URL,animationGltf=>{
 },undefined,animationError=>{console.error(animationError);status.textContent='Serafina online · mode cadangan';reply.textContent='Model aktif, tetapi animasi VRMA gagal diunduh. Mode gerakan cadangan digunakan.'});
 },undefined,error=>{console.error(error);status.textContent='Model gagal dimuat';reply.textContent='Gagal memuat VRM. Periksa koneksi dan akses file Raw GitHub.'});
 function say(message){reply.textContent=message}
+window.mood=name=>{moodName=name;moodUntil=performance.now()+6500;const labels={happy:'Ceria',relaxed:'Santai',surprised:'Terkejut',sad:'Sedih'};say('Ekspresi Serafina: '+(labels[name]||'normal')+'.');};
 window.toggleChat=()=>document.querySelector('#chatPanel').classList.toggle('open');
 window.act=name=>{if(idleAction&&name!=='crouch'&&name!=='walk'&&name!=='run')idleAction.fadeOut(.18);else if(idleAction&&(name==='crouch'||name==='walk'||name==='run'))idleAction.reset().fadeIn(.18).play();active=name;actionStarted=performance.now();actionUntil=actionStarted+({headpat:1600,highfive:1700,shoulder:1400,jump:850,somersault:1800,prone:600000,crouch:600000,lie:5000,crawl:4500,kneel:3500,wave:2200,walk:3000,run:2500,sit:3500,bow:1800,clap:1800,spin:1800,dance:4200,point:1800,reset:700}[name]||2200);if(name==='reset'&&vrm){vrm.scene.position.set(0,0,0);vrm.scene.rotation.set(0,Math.PI,0)}const lines={headpat:'Serafina tersenyum saat kepalanya dielus. 💜',highfive:'Serafina membalas tos! 🙌',shoulder:'Serafina menoleh saat bahunya disentuh.',torso:'Serafina sedikit mundur dan tersenyum.',armtap:'Serafina menggerakkan lengannya.',foot:'Serafina melihat ke arah kakinya.',jump:'Serafina melompat! ✨',somersault:'Serafina mencoba salto! 🤸',prone:'Serafina tengkurap.',crouch:'Serafina jongkok.',lie:'Serafina rebahan.',crawl:'Serafina merangkak.',kneel:'Serafina berlutut.',point:'Serafina menunjuk.',wave:'Serafina melambaikan tangan 👋',happy:'Serafina tersenyum 😊',nod:'Serafina mengangguk 🙂',tilt:'Serafina memiringkan kepala 🤔',dance:'Serafina mulai menari 💃',walk:'Serafina berjalan 🚶',run:'Serafina berlari 🏃',sit:'Serafina duduk 🪑',bow:'Serafina membungkuk 🙇',clap:'Serafina bertepuk tangan 👏',spin:'Serafina berputar 💫',reset:'Serafina kembali normal.'};say(lines[name]||'Serafina merespons.')};
 function detectAction(text){const s=text.toLowerCase();if(/salto|jungkir balik|somersault/.test(s))return'somersault';if(/tengkurap|telungkup|tiarap/.test(s))return'prone';if(/rebahan|berbaring|tiduran|telentang/.test(s))return'lie';if(/merangkak|merayap/.test(s))return'crawl';if(/berlutut|lutut ke lantai/.test(s))return'kneel';if(/menunjuk|tunjuk/.test(s))return'point';if(/loncat|melompat|lompat/.test(s))return'jump';if(/dadah|lambaikan|melambai/.test(s))return'wave';if(/jalan|berjalan/.test(s))return'walk';if(/lari|berlari/.test(s))return'run';if(/duduk/.test(s))return'sit';if(/berdiri|bangun/.test(s))return'stand';if(/bungkuk|membungkuk|hormat/.test(s))return'bow';if(/tepuk tangan|bertepuk/.test(s))return'clap';if(/putar|berputar|spin/.test(s))return'spin';if(/nari|menari|dance/.test(s))return'dance';if(/senyum|tersenyum/.test(s))return'happy';if(/angguk|mengangguk/.test(s))return'nod';if(/miringkan kepala/.test(s))return'tilt';if(/normal|diam|berhenti|reset/.test(s))return'reset';return null}
@@ -225,7 +307,7 @@ window.listen=()=>{
  recognition.start();
 };
 document.querySelector('#cmd').addEventListener('keydown',event=>{if(event.key==='Enter')send()});
-let joystick={x:0,y:0},moving=false,poseHold='',gaitPhase=0;
+let joystick={x:0,y:0},moving=false,poseHold='',gaitPhase=0,sprinting=false;
 const stickBase=document.querySelector('#stickBase'),stick=document.querySelector('#stick');
 let stickPointer=null;
 stickBase.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stickBase.setPointerCapture(e.pointerId);moveStick(e)});
@@ -239,30 +321,54 @@ function moveStick(e){
 }
 function endStick(){stickPointer=null;joystick={x:0,y:0};moving=false;stick.style.transform='translate(0,0)'}
 stickBase.addEventListener('pointerup',endStick);stickBase.addEventListener('pointercancel',endStick);
+window.setSprint=value=>{sprinting=!!value;document.querySelector('#runBtn')?.classList.toggle('active',sprinting)};
 window.setPose=name=>{poseHold=name;act(name);document.querySelector('#crouchBtn').classList.add('active')};
 window.releasePose=name=>{if(poseHold===name){poseHold='';document.querySelector('#crouchBtn').classList.remove('active');act('reset')}};
 window.togglePose=name=>{if(active===name){act('reset');document.querySelector('#proneBtn').classList.remove('active')}else{act(name);document.querySelector('#proneBtn').classList.add('active')}};
 window.jumpCharacter=()=>{act('jump');};
-window.resetCharacter=()=>{poseHold='';document.querySelector('#crouchBtn').classList.remove('active');document.querySelector('#proneBtn').classList.remove('active');act('reset')};
+window.resetCharacter=()=>{sprinting=false;document.querySelector('#runBtn')?.classList.remove('active');poseHold='';document.querySelector('#crouchBtn').classList.remove('active');document.querySelector('#proneBtn').classList.remove('active');act('reset')};
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);
  const dt=clock.getDelta(),now=performance.now(),t=now/1000,inputStrength=Math.min(1,Math.hypot(joystick.x,joystick.y));
-  if(moving)gaitPhase+=dt*(4.2+inputStrength*3.8);
+  if(moving)gaitPhase+=dt*(4.2+inputStrength*3.8)*(sprinting?1.35:1);
  if(vrm){
   if(!moving&&active==='walk'){active='';actionUntil=0;if(idleAction)idleAction.reset().fadeIn(.25).play();vrm.scene.position.y=0;}
   if(moving&&active!=='prone'&&active!=='lie'){
    if(active!=='crouch'&&active!=='walk'&&active!=='run'){active='walk';actionStarted=now;actionUntil=now+600000;if(idleAction)idleAction.reset().fadeIn(.15).play();}
-   const forward=new THREE.Vector3(-joystick.x,0,-joystick.y).applyAxisAngle(new THREE.Vector3(0,1,0),camera.rotation.y);
-   vrm.scene.position.x+=forward.x*dt*1.5;vrm.scene.position.z+=forward.z*dt*1.5;
-   vrm.scene.position.x=THREE.MathUtils.clamp(vrm.scene.position.x,-3.8,3.8);
-   vrm.scene.position.z=THREE.MathUtils.clamp(vrm.scene.position.z,-2.2,2.6);
-   if(Math.hypot(forward.x,forward.z)>.1)vrm.scene.rotation.y=Math.atan2(forward.x,forward.z)+Math.PI;
+   // Arah gerak mengikuti arah kamera di bidang horizontal, bukan camera.rotation.y.
+   const cameraForward=new THREE.Vector3();
+   camera.getWorldDirection(cameraForward);
+   cameraForward.y=0;
+   cameraForward.normalize();
+   const cameraRight=new THREE.Vector3().crossVectors(cameraForward,new THREE.Vector3(0,1,0)).normalize();
+   const moveDirection=cameraRight.clone().multiplyScalar(joystick.x)
+     .add(cameraForward.clone().multiplyScalar(-joystick.y));
+   if(moveDirection.lengthSq()>.0001){
+    moveDirection.normalize();
+    const speed=sprinting||active==='run'?2.6:1.65;
+    vrm.scene.position.addScaledVector(moveDirection,dt*speed*inputStrength);
+    vrm.scene.position.x=THREE.MathUtils.clamp(vrm.scene.position.x,-90,90);
+    vrm.scene.position.z=THREE.MathUtils.clamp(vrm.scene.position.z,-90,90);
+    vrm.scene.rotation.y=Math.atan2(moveDirection.x,moveDirection.z)+Math.PI;
+   }
   }
+  // Keep the player near the center of the view while preserving the user's orbit offset.
+  const followTarget=new THREE.Vector3(vrm.scene.position.x,vrm.scene.position.y+1.05,vrm.scene.position.z);
+  const followDelta=followTarget.sub(controls.target).multiplyScalar(Math.min(1,dt*4.5));
+  controls.target.add(followDelta);
+  camera.position.add(followDelta);
+  // Restore the animation pose before each frame so procedural gestures do not accumulate rotation drift.
+  for(const item of proceduralPose)item.node.rotation.copy(item.base);
   if(mixer)mixer.update(dt);
   vrm.update(dt);
+  // Save the fresh animated pose; gesture offsets are layered on top below.
+  for(const item of proceduralPose)item.base.copy(item.node.rotation);
   if(now>mouthUntil&&!talking)closeMouth();
   if(vrm.expressionManager){
+   const supportedMoods=['happy','relaxed','surprised','sad'];
+   for(const key of supportedMoods){if(vrm.expressionManager.getExpression(key))vrm.expressionManager.setValue(key,(key===moodName && now < moodUntil) ? 0.72 : 0);}
+   if(now>=moodUntil)moodName='';
    const blink=Math.pow(Math.max(0,Math.cos(t*.73+1.1)),34)*.82;
    vrm.expressionManager.setValue('blink',blink);
   }
@@ -318,6 +424,7 @@ function animate(){
  renderer.render(scene,camera);
 }
 
+scene.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;}});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 animate();
 </script>
