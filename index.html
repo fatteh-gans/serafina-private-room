@@ -424,7 +424,7 @@ function animate(){
     if(leftKnee)leftKnee.rotation.x+=liftL*.20*fade;
     if(rightArm)rightArm.rotation.x-=gait*.08*fade;
     if(leftArm)leftArm.rotation.x+=gait*.08*fade;
-    vrm.scene.position.y=Math.max(0,Math.sin(gaitPhase*2))*.004*fade;
+    vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z)+Math.max(0,Math.sin(gaitPhase*2))*.004*fade;
    }
    if(active==='sit'){if(rightLeg)rightLeg.rotation.x-=.8*fade;if(leftLeg)leftLeg.rotation.x-=.8*fade;}
    if(active==='bow'&&hips)hips.rotation.x+=.28*fade;
