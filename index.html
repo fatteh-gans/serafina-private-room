@@ -56,7 +56,7 @@ const fill=new THREE.PointLight(0x8274ff,18,9);fill.position.set(-2,2,1);scene.a
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(16,16),new THREE.MeshStandardMaterial({color:0x24243b,roughness:.95}));floor.rotation.x=-Math.PI/2;floor.position.y=-.03;scene.add(floor);
 const wall=new THREE.Mesh(new THREE.PlaneGeometry(16,6),new THREE.MeshStandardMaterial({color:0x171d35,roughness:1}));wall.position.set(0,3,-3);scene.add(wall);
 const rug=new THREE.Mesh(new THREE.CircleGeometry(1.65,64),new THREE.MeshStandardMaterial({color:0x48416f,roughness:1}));rug.rotation.x=-Math.PI/2;rug.position.y=.005;scene.add(rug);
-let vrm=null,head=null,rightArm=null,leftArm=null,rightElbow=null,leftElbow=null,baseHead=null,baseRightArm=null,baseLeftArm=null,baseRightElbow=null,baseLeftElbow=null,actionUntil=0,active='',chatHistory=[],talking=false,mouthUntil=0;
+let vrm=null,head=null,hips=null,rightArm=null,leftArm=null,rightElbow=null,leftElbow=null,rightLeg=null,leftLeg=null,baseHead=null,baseRightArm=null,baseLeftArm=null,baseRightElbow=null,baseLeftElbow=null,actionUntil=0,active='',chatHistory=[],talking=false,mouthUntil=0;
 const loader=new GLTFLoader();loader.register(parser=>new VRMLoaderPlugin(parser));
 status.textContent='Mengunduh Serafina…';
 loader.load(MODEL_URL,gltf=>{
@@ -98,7 +98,7 @@ function makeSerafinaOutfit(){
  });
 }
 makeSerafinaOutfit();
-head=humanoid?.getNormalizedBoneNode('head');rightArm=humanoid?.getNormalizedBoneNode('rightUpperArm');leftArm=humanoid?.getNormalizedBoneNode('leftUpperArm');rightElbow=humanoid?.getNormalizedBoneNode('rightLowerArm');leftElbow=humanoid?.getNormalizedBoneNode('leftLowerArm');if(head)baseHead=head.rotation.clone();if(rightArm)baseRightArm=rightArm.rotation.clone();if(leftArm)baseLeftArm=leftArm.rotation.clone();if(rightElbow)baseRightElbow=rightElbow.rotation.clone();if(leftElbow)baseLeftElbow=leftElbow.rotation.clone();
+head=humanoid?.getNormalizedBoneNode('head');hips=humanoid?.getNormalizedBoneNode('hips');rightLeg=humanoid?.getNormalizedBoneNode('rightUpperLeg');leftLeg=humanoid?.getNormalizedBoneNode('leftUpperLeg');rightArm=humanoid?.getNormalizedBoneNode('rightUpperArm');leftArm=humanoid?.getNormalizedBoneNode('leftUpperArm');rightElbow=humanoid?.getNormalizedBoneNode('rightLowerArm');leftElbow=humanoid?.getNormalizedBoneNode('leftLowerArm');if(head)baseHead=head.rotation.clone();if(rightArm)baseRightArm=rightArm.rotation.clone();if(leftArm)baseLeftArm=leftArm.rotation.clone();if(rightElbow)baseRightElbow=rightElbow.rotation.clone();if(leftElbow)baseLeftElbow=leftElbow.rotation.clone();
 status.textContent='Serafina online';reply.textContent='Serafina berhasil dimuat. Coba beri perintah!';
 },undefined,error=>{console.error(error);status.textContent='Model gagal dimuat';reply.textContent='Gagal memuat VRM. Periksa koneksi dan akses file Raw GitHub.'});
 function say(message){reply.textContent=message}
