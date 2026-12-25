@@ -173,7 +173,7 @@ function building(x,z,w,d,floors,variant=0){
  // Pintu berengsel, kusen, gagang, dan kanopi di sisi depan.
  const hinge=new THREE.Group();hinge.position.set(-.6,0,d/2+.12);g.add(hinge);
  box(1.28,2.12,.12,darkGlass,.64,1.06,0,hinge);
- box(.08,.18,.08,lampMat||metalMat,1.12,1.05,.1,hinge);
+ box(.08,.18,.08,metalMat,1.12,1.05,.1,hinge);
  box(1.55,.12,.16,metalMat,-.6,2.2,d/2+.12,g);
  // Interior tiap gedung dibuat terpisah agar bisa ditampilkan saat pintu dimasuki.
  const interior=new THREE.Group();interior.position.set(x,0,z);interior.visible=false;scene.add(interior);
