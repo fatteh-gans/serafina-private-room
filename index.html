@@ -378,7 +378,7 @@ function animate(){
     if(canStandAt(nextX,beforeZ))vrm.scene.position.x=nextX;
     if(canStandAt(vrm.scene.position.x,nextZ))vrm.scene.position.z=nextZ;
     const actualDistance=Math.hypot(vrm.scene.position.x-beforeX,vrm.scene.position.z-beforeZ);
-    if(actualDistance>0)gaitPhase+=actualDistance*(sprinting?8.5:10.5);
+    if(actualDistance>0)gaitPhase+=actualDistance*(sprinting?6.4:4.4);
     vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);
     vrm.scene.rotation.y=Math.atan2(moveDirection.x,moveDirection.z)+Math.PI;
    }
@@ -424,10 +424,11 @@ function animate(){
     const gait=Math.sin(gaitPhase),liftR=Math.max(0,Math.cos(gaitPhase)),liftL=Math.max(0,Math.cos(gaitPhase+Math.PI)),stride=(active==='run'?.48:active==='crouch'||active==='prone'||active==='crawl'?.12:.38);
     if(rightLeg)rightLeg.rotation.x+=gait*stride*fade;
     if(leftLeg)leftLeg.rotation.x-=gait*stride*fade;
-    if(rightKnee)rightKnee.rotation.x+=liftR*.20*fade;
-    if(leftKnee)leftKnee.rotation.x+=liftL*.20*fade;
-    if(rightArm)rightArm.rotation.x-=gait*.08*fade;
-    if(leftArm)leftArm.rotation.x+=gait*.08*fade;
+    if(rightKnee)rightKnee.rotation.x+=liftR*.34*fade;
+    if(leftKnee)leftKnee.rotation.x+=liftL*.34*fade;
+    if(rightArm)rightArm.rotation.x-=gait*.14*fade;
+    if(leftArm)leftArm.rotation.x+=gait*.14*fade;
+    if(hips)hips.rotation.y+=Math.sin(gaitPhase)*.035*fade;
     // Ketinggian root tetap di tanah; langkah dibuat lewat ayunan kaki.
    }
    if(active==='sit'){if(rightLeg)rightLeg.rotation.x-=.8*fade;if(leftLeg)leftLeg.rotation.x-=.8*fade;}
@@ -449,6 +450,15 @@ function animate(){
    vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);vrm.scene.rotation.x=0;
    if(vrm.expressionManager?.getExpression('happy'))vrm.expressionManager.setValue('happy',0);
   }
+ }
+ if(jumpHeight>.01){
+  const jumpPose=THREE.MathUtils.clamp(jumpHeight/1.05,0,1);
+  if(rightArm)rightArm.rotation.x-=.24*jumpPose;
+  if(leftArm)leftArm.rotation.x-=.24*jumpPose;
+  if(rightLeg)rightLeg.rotation.x+=.22*jumpPose;
+  if(leftLeg)leftLeg.rotation.x+=.22*jumpPose;
+  if(rightKnee)rightKnee.rotation.x+=.28*jumpPose;
+  if(leftKnee)leftKnee.rotation.x+=.28*jumpPose;
  }
  if(vrm&&active!=='somersault')vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z)+jumpHeight;
  controls.update();
