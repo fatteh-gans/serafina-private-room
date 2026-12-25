@@ -123,25 +123,34 @@ const asphalt=mat(0x30363c,.94),sidewalk=mat(0xb9b8b1),lanePaint=mat(0xe7dfc2,.7
 const roadWidth=8.5,blockStep=18;
 for(let k=-5;k<=5;k++){
  const p=k*blockStep;
- box(220,.045,roadWidth,asphalt,0,-.015,p);
- box(roadWidth,.045,220,asphalt,p,-.014,0);
- // marka garis putus-putus di tengah jalan
- for(let q=-104;q<=104;q+=8){
-  box(2.8,.018,.13,lanePaint,q,.015,p);
-  box(.13,.018,2.8,lanePaint,p,.016,q);
+ box(220,.055,roadWidth,asphalt,0,-.015,p);
+ box(roadWidth,.055,220,asphalt,p,-.014,0);
+ // Garis tengah putus-putus dan garis tepi lajur yang konsisten.
+ for(let q=-104;q<=104;q+=9){
+  box(3.8,.022,.14,lanePaint,q,.025,p);
+  box(.14,.022,3.8,lanePaint,p,.026,q);
  }
- // trotoar di kedua sisi setiap jalan
  for(const side of [-1,1]){
-  box(220,.16,1.45,sidewalk,0,.025,p+side*(roadWidth/2+.78));
-  box(1.45,.16,220,sidewalk,p+side*(roadWidth/2+.78),.025,0);
-  box(220,.18,.16,curbMat,0,.02,p+side*(roadWidth/2+.05));
-  box(.16,.18,220,curbMat,p+side*(roadWidth/2+.05),.02,0);
+  box(220,.018,.11,lanePaint,0,.022,p+side*3.55);
+  box(.11,.018,220,lanePaint,p+side*3.55,.023,0);
+  box(220,.16,1.55,sidewalk,0,.035,p+side*(roadWidth/2+.82));
+  box(1.55,.16,220,sidewalk,p+side*(roadWidth/2+.82),.035,0);
+  box(220,.2,.18,curbMat,0,.025,p+side*(roadWidth/2+.08));
+  box(.18,.2,220,curbMat,p+side*(roadWidth/2+.08),.025,0);
+ }
+ // Zebra cross hanya di area persimpangan, dua arah.
+ for(let j=-4;j<=4;j++){
+  box(.58,.026,.22,lanePaint,p+j*.78,.035,p-4.55);
+  box(.58,.026,.22,lanePaint,p+j*.78,.035,p+4.55);
+  box(.22,.026,.58,lanePaint,p-4.55,.035,p+j*.78);
+  box(.22,.026,.58,lanePaint,p+4.55,.035,p+j*.78);
  }
 }
 const buildingWalls=[mat(0xb9c1c7),mat(0xd1c9b9),mat(0x8e9ba6),mat(0xd8dce0),mat(0x9daba9),mat(0xc2b5a3)];
 const glassMat=new THREE.MeshPhysicalMaterial({color:0x4f8196,roughness:.2,metalness:.28,clearcoat:.8});
 const darkGlass=new THREE.MeshStandardMaterial({color:0x263d4d,roughness:.25,metalness:.35});
 const roofMat=mat(0x555e65),metalMat=mat(0x4c555c,.45,.65),neonMat=new THREE.MeshStandardMaterial({color:0x67d9e8,emissive:0x167b91,emissiveIntensity:1.1});
+const interactiveBuildings=[];
 function building(x,z,w,d,floors,variant=0){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  const floorH=2.75,h=floors*floorH;
@@ -159,9 +168,29 @@ function building(x,z,w,d,floors,variant=0){
   // lis beton antar lantai
   box(w+.12,.11,d+.12,curbMat,0,y+floorH*.52,0,g);
  }
- // Pintu masuk dan kanopi di sisi depan.
- box(1.5,2.15,.12,darkGlass,-.6,1.08,d/2+.09,g);
- box(2.2,.16,1.05,metalMat,-.6,2.25,d/2+.5,g);
+ // Pintu berengsel, kusen, gagang, dan kanopi di sisi depan.
+ const hinge=new THREE.Group();hinge.position.set(-.6,0,d/2+.12);g.add(hinge);
+ box(1.28,2.12,.12,darkGlass,.64,1.06,0,hinge);
+ box(.08,.18,.08,lampMat||metalMat,1.12,1.05,.1,hinge);
+ box(1.55,.12,.16,metalMat,-.6,2.2,d/2+.12,g);
+ // Interior tiap gedung dibuat terpisah agar bisa ditampilkan saat pintu dimasuki.
+ const interior=new THREE.Group();interior.position.set(x,0,z);interior.visible=false;scene.add(interior);
+ const insideFloor=mat(0x77736d),insideWall=mat(0xc7c3bb),insideTrim=mat(0x555d64),insideLight=mat(0xffe8b7);
+ box(6,.16,6,insideFloor,0,.02,0,interior);
+ box(.16,3,6,insideWall,-3,1.55,0,interior);
+ box(.16,3,6,insideWall,3,1.55,0,interior);
+ box(6,3,.16,insideWall,0,1.55,-3,interior);
+ // Dinding depan menyisakan bukaan pintu.
+ box(1.65,3,.16,insideWall,-2.175,1.55,3,interior);
+ box(2.85,3,.16,insideWall,1.575,1.55,3,interior);
+ box(6.1,.18,.18,insideTrim,0,3.08,0,interior);
+ box(1.5,.12,1.1,insideTrim,1.15,.72,-.7,interior);
+ box(.12,.85,.12,insideTrim,.55,.42,-.7,interior);
+ box(.12,.85,.12,insideTrim,1.75,.42,-.7,interior);
+ box(1.2,.08,.8,insideWall,-1.45,.55,-1.25,interior);
+ box(.12,1.1,.12,insideTrim,-1.45,1.1,-1.25,interior);
+ const ceilingLamp=new THREE.Mesh(new THREE.BoxGeometry(1.1,.08,.35),insideLight);ceilingLamp.position.set(0,2.85,-.4);interior.add(ceilingLamp);
+ interactiveBuildings.push({x,z,w,d,exterior:g,interior,hinge,doorX:x-.6,doorZ:z+d/2+.2});
  // Detail atap: ruang mesin, ventilasi dan antena.
  box(w*.34,.85,d*.3,metalMat,w*.2,h+.62,-d*.18,g);
  for(let n=0;n<3;n++)box(.18,.55,.18,metalMat,w*.2+(n-1)*.48,h+1.28,-d*.18,g);
@@ -199,14 +228,19 @@ function streetLight(x,z,rot=0){
 for(let k=-4;k<=4;k++)for(let q=-4;q<=4;q++){
  if((k+q)%2===0){streetLight(k*18+5.1,q*18+4.5);streetLight(k*18-5.1,q*18-4.5,Math.PI);}
 }
-// Pohon kota kecil di pulau trotoar, bukan hutan yang memenuhi peta.
-for(let i=0;i<28;i++){
- const x=-72+(i%7)*24,z=-66+Math.floor(i/7)*42;
- if(Math.abs(x)<13&&Math.abs(z)<13)continue;
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- cyl(.16,.22,2.1,trunk,0,1.05,0,g);
- const crown=new THREE.Mesh(new THREE.SphereGeometry(1.15,10,8),leafMats[i%3]);crown.position.y=2.65;crown.scale.set(1,1.1,1);g.add(crown);
- addSolidCircle(x,z,.5);
+// Pohon kota ditempatkan di sudut pulau trotoar, jauh dari jalur kendaraan dan fasad gedung.
+let treeIndex=0;
+for(let ix=-3;ix<=3;ix++)for(let iz=-3;iz<=3;iz++){
+ if((ix+iz)%2!==0)continue;
+ const cx=ix*blockStep+9,cz=iz*blockStep+9;
+ for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+  const x=cx+sx*4.35,z=cz+sz*4.35;
+  if(Math.abs(x)>88||Math.abs(z)>88)continue;
+  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  cyl(.13,.18,1.85,trunk,0,.93,0,g);
+  const crown=new THREE.Mesh(new THREE.SphereGeometry(.9,12,9),leafMats[treeIndex++%3]);crown.position.y=2.25;crown.scale.set(1,1.15,1);g.add(crown);
+  addSolidCircle(x,z,.42);
+ }
 }
 // Marka zebra cross dan halte sederhana pada persimpangan utama.
 for(const axis of [-1,1])for(let n=-3;n<=3;n++){
@@ -222,6 +256,8 @@ for(const [x,z] of [[-13,9],[31,-9],[49,27]]){
 }
 const sunBall=new THREE.Mesh(new THREE.SphereGeometry(2.6,16,12),new THREE.MeshBasicMaterial({color:0xffe6b7}));sunBall.position.set(-35,42,-65);scene.add(sunBall);
 for(let i=0;i<10;i++){const cloud=new THREE.Group();cloud.position.set(Math.sin(i*4)*48,24+(i%4)*3,-35-i*8);scene.add(cloud);for(let j=0;j<4;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(2.2+(j%2)*.7,10,8),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.62}));puff.position.set(j*2.2,Math.sin(j)*.6,0);cloud.add(puff)}}
+let insideBuilding=null;let nearestBuilding=null;
+const interactBtn=document.createElement('button');interactBtn.id='interactBtn';interactBtn.textContent='🚪 Masuk Gedung';interactBtn.style.cssText='display:none;position:fixed;left:50%;bottom:165px;transform:translateX(-50%);z-index:10;padding:13px 20px;border-radius:15px;background:linear-gradient(120deg,#7130c9,#b05cff);border:1px solid #e0c2ff;box-shadow:0 5px 20px #0009;color:white;font-weight:700';document.body.appendChild(interactBtn);
 let proceduralPose=[];let moodName='',moodUntil=0;let vrm=null,mixer=null,idleAction=null,walkAction=null,runAction=null,locomotionState='idle',head=null,hips=null,spine=null,chest=null,neck=null,leftEye=null,rightEye=null,baseSpine=null,baseChest=null,baseHips=null,baseNeck=null,rightArm=null,leftArm=null,rightElbow=null,leftElbow=null,rightLeg=null,leftLeg=null,rightKnee=null,leftKnee=null,baseHead=null,baseRightArm=null,baseLeftArm=null,baseRightElbow=null,baseLeftElbow=null,actionUntil=0,actionStarted=0,active='',chatHistory=[],talking=false,mouthUntil=0;
 const loader=new GLTFLoader();loader.crossOrigin='anonymous';loader.register(parser=>new VRMLoaderPlugin(parser));loader.register(parser=>new VRMAnimationLoaderPlugin(parser));
 status.textContent='Mengunduh Serafina…';
@@ -251,6 +287,22 @@ status.textContent='Memuat animasi natural…';
 },undefined,error=>{console.error(error);status.textContent='Model gagal dimuat';reply.textContent='Gagal memuat VRM. Periksa koneksi dan akses file Raw GitHub.'});
 function setLocomotion(name,scale=1){if(!mixer)return;const next=name==='run'?runAction:name==='walk'?walkAction:idleAction;if(!next)return;const current=locomotionState==='run'?runAction:locomotionState==='walk'?walkAction:idleAction;if(locomotionState!==name){next.reset().setEffectiveTimeScale(scale).setEffectiveWeight(1).fadeIn(.22).play();if(current&&current!==next)current.fadeOut(.22);locomotionState=name;}else next.setEffectiveTimeScale(scale);}
 function say(message){reply.textContent=message}
+function useBuilding(){
+ if(!vrm)return;
+ if(insideBuilding){
+  const b=insideBuilding;b.interior.visible=false;b.exterior.visible=true;b.hinge.rotation.y=0;
+  vrm.scene.position.set(b.doorX,b.doorZ+1.15,vrm.scene.position.y);
+  insideBuilding=null;interactBtn.style.display='none';say('Kamu keluar dari gedung.');
+  return;
+ }
+ const b=nearestBuilding;if(!b)return;
+ b.exterior.visible=false;b.interior.visible=true;b.hinge.rotation.y=-Math.PI/2;
+ insideBuilding=b;vrm.scene.position.set(b.x,b.z-.4,0);vrm.scene.rotation.set(0,Math.PI,0);
+ interactBtn.textContent='🚪 Keluar Gedung';interactBtn.style.display='block';
+ say('Kamu masuk ke dalam gedung. Tekan tombol Keluar Gedung untuk kembali ke jalan.');
+}
+interactBtn.addEventListener('click',useBuilding);
+addEventListener('keydown',e=>{if((e.key==='e'||e.key==='E')&&interactBtn.style.display!=='none')useBuilding()});
 window.mood=name=>{moodName=name;moodUntil=performance.now()+6500;const labels={happy:'Ceria',relaxed:'Santai',surprised:'Terkejut',sad:'Sedih'};say('Ekspresi Serafina: '+(labels[name]||'normal')+'.');};
 window.toggleChat=()=>document.querySelector('#chatPanel').classList.toggle('open');
 window.act=name=>{if(name!=='walk'&&name!=='run'&&name!=='reset')setLocomotion('idle');else if(name==='reset')setLocomotion('idle');active=name;actionStarted=performance.now();actionUntil=actionStarted+({headpat:1600,highfive:1700,shoulder:1400,jump:850,somersault:1800,prone:600000,crouch:600000,lie:5000,crawl:4500,kneel:3500,wave:2200,walk:3000,run:2500,sit:3500,bow:1800,clap:1800,spin:1800,dance:4200,point:1800,reset:700}[name]||2200);if(name==='reset'&&vrm){vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);vrm.scene.rotation.x=0;vrm.scene.rotation.z=0;}const lines={headpat:'Serafina tersenyum saat kepalanya dielus. 💜',highfive:'Serafina membalas tos! 🙌',shoulder:'Serafina menoleh saat bahunya disentuh.',torso:'Serafina sedikit mundur dan tersenyum.',armtap:'Serafina menggerakkan lengannya.',foot:'Serafina melihat ke arah kakinya.',jump:'Serafina melompat! ✨',somersault:'Serafina mencoba salto! 🤸',prone:'Serafina tengkurap.',crouch:'Serafina jongkok.',lie:'Serafina rebahan.',crawl:'Serafina merangkak.',kneel:'Serafina berlutut.',point:'Serafina menunjuk.',wave:'Serafina melambaikan tangan 👋',happy:'Serafina tersenyum 😊',nod:'Serafina mengangguk 🙂',tilt:'Serafina memiringkan kepala 🤔',dance:'Serafina mulai menari 💃',walk:'Serafina berjalan 🚶',run:'Serafina berlari 🏃',sit:'Serafina duduk 🪑',bow:'Serafina membungkuk 🙇',clap:'Serafina bertepuk tangan 👏',spin:'Serafina berputar 💫',reset:'Serafina kembali normal.'};say(lines[name]||'Serafina merespons.')};
@@ -345,12 +397,13 @@ function animate(){
     moveDirection.normalize();
     const speed=sprinting||active==='run'?2.6:1.65;
     const step=moveDirection.clone().multiplyScalar(dt*speed*inputStrength);
-    const nextX=THREE.MathUtils.clamp(vrm.scene.position.x+step.x,-90,90);
-    const nextZ=THREE.MathUtils.clamp(vrm.scene.position.z+step.z,-90,90);
-    // Resolve each axis separately so the player can slide along walls and tree trunks.
+    const roomLimit=insideBuilding?2.35:90;
+    const nextX=THREE.MathUtils.clamp(vrm.scene.position.x+step.x,insideBuilding?insideBuilding.x-roomLimit:-90,insideBuilding?insideBuilding.x+roomLimit:90);
+    const nextZ=THREE.MathUtils.clamp(vrm.scene.position.z+step.z,insideBuilding?insideBuilding.z-roomLimit:-90,insideBuilding?insideBuilding.z+roomLimit:90);
+    // Di luar gedung, collision memisahkan pemain dari gedung, pohon, dan halte.
     const beforeX=vrm.scene.position.x,beforeZ=vrm.scene.position.z;
-    if(canStandAt(nextX,beforeZ))vrm.scene.position.x=nextX;
-    if(canStandAt(vrm.scene.position.x,nextZ))vrm.scene.position.z=nextZ;
+    if(insideBuilding||canStandAt(nextX,beforeZ))vrm.scene.position.x=nextX;
+    if(insideBuilding||canStandAt(vrm.scene.position.x,nextZ))vrm.scene.position.z=nextZ;
     const actualDistance=Math.hypot(vrm.scene.position.x-beforeX,vrm.scene.position.z-beforeZ);
     if(actualDistance>0)gaitPhase+=actualDistance*(sprinting?6.4:4.4);
     vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);
@@ -358,6 +411,19 @@ function animate(){
    }
   }
   // Keep the player near the center of the view while preserving the user's orbit offset.
+  if(insideBuilding){
+   const limit=2.35;
+   vrm.scene.position.x=THREE.MathUtils.clamp(vrm.scene.position.x,insideBuilding.x-limit,insideBuilding.x+limit);
+   vrm.scene.position.z=THREE.MathUtils.clamp(vrm.scene.position.z,insideBuilding.z-limit,insideBuilding.z+limit);
+  }else{
+   let closest=4.2;nearestBuilding=null;
+   for(const b of interactiveBuildings){
+    const dist=Math.hypot(vrm.scene.position.x-b.doorX,vrm.scene.position.z-b.doorZ);
+    if(dist<closest){closest=dist;nearestBuilding=b;}
+   }
+   interactBtn.style.display=nearestBuilding?'block':'none';
+   interactBtn.textContent='🚪 Masuk Gedung';
+  }
   const followTarget=new THREE.Vector3(vrm.scene.position.x,vrm.scene.position.y+1.05,vrm.scene.position.z);
   const followDelta=followTarget.sub(controls.target).multiplyScalar(Math.min(1,dt*4.5));
   controls.target.add(followDelta);
