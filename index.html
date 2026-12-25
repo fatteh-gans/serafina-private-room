@@ -107,150 +107,121 @@ const sun=new THREE.DirectionalLight(0xfff1cf,2.5);sun.position.set(-18,32,12);s
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 function box(w,h,d,material,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);parent.add(o);return o}
 function cyl(rt,rb,h,material,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),material);o.position.set(x,y,z);parent.add(o);return o}
-const grass=mat(0x477b45),pathMat=mat(0xb8a078),trunk=mat(0x65452d),leafMats=[mat(0x286b45),mat(0x367c49),mat(0x4c8a4c)],rockMat=mat(0x777d78);
+const grass=mat(0x477b45),pathMat=mat(0x45484d),trunk=mat(0x65452d),leafMats=[mat(0x286b45),mat(0x367c49),mat(0x4c8a4c)],rockMat=mat(0x777d78);
 const solidCircles=[];
 function addSolidCircle(x,z,r){solidCircles.push({x,z,r});}
-function terrainHeight(x,z){
- const raw=Math.sin(x*.075)*.42+Math.cos(z*.061)*.34+Math.sin((x+z)*.035)*.58;
- const riverFlatten=THREE.MathUtils.clamp(1-Math.abs(x+z+13)/7,0,1);
- return THREE.MathUtils.lerp(raw,-.075,riverFlatten)-.04;
-}
+function terrainHeight(x,z){return 0;}
 const PLAYER_RADIUS=.34;
 function canStandAt(x,z){
  for(const o of solidCircles){const dx=x-o.x,dz=z-o.z,min=PLAYER_RADIUS+o.r;if(dx*dx+dz*dz<min*min)return false;}
  return true;
 }
-// Terrain bersegmen dengan kontur bukit lembut agar dunia tidak terlihat seperti lantai datar.
-const terrainGeo=new THREE.PlaneGeometry(220,220,180,180);
-const terrainPos=terrainGeo.attributes.position;
-for(let i=0;i<terrainPos.count;i++){
- const x=terrainPos.getX(i),z=-terrainPos.getY(i);
- const raw=Math.sin(x*.075)*.42+Math.cos(z*.061)*.34+Math.sin((x+z)*.035)*.58;
- const riverFlatten=THREE.MathUtils.clamp(1-Math.abs(x+z+13)/7,0,1);
- const h=THREE.MathUtils.lerp(raw,-.075,riverFlatten);
- terrainPos.setZ(i,h);
-}
-terrainGeo.computeVertexNormals();
-const grassTextureCanvas=document.createElement('canvas');grassTextureCanvas.width=256;grassTextureCanvas.height=256;
-const grassCtx=grassTextureCanvas.getContext('2d');grassCtx.fillStyle='#668d4e';grassCtx.fillRect(0,0,256,256);
-for(let i=0;i<5200;i++){const shade=70+Math.random()*75;grassCtx.fillStyle='rgba('+Math.floor(shade*.72)+','+Math.floor(shade)+','+Math.floor(shade*.58)+','+(Math.random()*.24)+')';grassCtx.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*3,1+Math.random()*3);}
-const grassTexture=new THREE.CanvasTexture(grassTextureCanvas);grassTexture.wrapS=grassTexture.wrapT=THREE.RepeatWrapping;grassTexture.repeat.set(24,24);grassTexture.colorSpace=THREE.SRGBColorSpace;
-const terrainMat=new THREE.MeshStandardMaterial({map:grassTexture,color:0xffffff,roughness:1});
-const ground=new THREE.Mesh(terrainGeo,terrainMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.04;scene.add(ground);
-const trail=new THREE.CatmullRomCurve3([[0,5],[-3,0],[-1,-7],[5,-14],[2,-23],[9,-34]].map(([x,z])=>new THREE.Vector3(x,terrainHeight(x,z)+.025,z)));
-const trailMesh=new THREE.Mesh(new THREE.TubeGeometry(trail,90,1.35,8,false),pathMat);trailMesh.position.y=-.01;trailMesh.scale.y=.012;scene.add(trailMesh);
-function tree(x,z,scale=1,variant=0){
- const g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);g.scale.setScalar(scale);scene.add(g);
- addSolidCircle(x,z,.48*scale);
- cyl(.22,.34,2.2,trunk,0,1.1,0,g);
- if(variant%2===0){for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.ConeGeometry(1.15-i*.19,1.8,8),leafMats[(variant+i)%leafMats.length]);crown.position.y=2.05+i*.78;g.add(crown)}}
- else{const crown=new THREE.Mesh(new THREE.SphereGeometry(1.25,10,8),leafMats[variant%leafMats.length]);crown.position.y=3.1;crown.scale.set(1,1.15,1);g.add(crown)}
-}
-function rock(x,z,scale=1){const o=new THREE.Mesh(new THREE.DodecahedronGeometry(.65,0),rockMat);o.position.set(x,terrainHeight(x,z)+.28*scale,z);o.scale.set(scale,scale*.7,scale*1.15);o.rotation.set(.2,x*.13,z*.11);scene.add(o);addSolidCircle(x,z,.58*scale)}
-for(let i=0;i<95;i++){const angle=i*2.399,rad=13+Math.sqrt(i)*3.25,x=Math.cos(angle)*rad,z=Math.sin(angle)*rad;if(Math.abs(x)<5&&z>-8&&z<8)continue;tree(x,z,.72+(i%5)*.13,i%6)}
-for(let i=0;i<36;i++){const x=Math.sin(i*12.3)*18,z=Math.cos(i*7.7)*22;rock(x,z,.55+(i%4)*.22)}
-for(let i=0;i<100;i++){const x=Math.sin(i*8.13)*22,z=Math.cos(i*4.71)*26;if(Math.abs(x)<2.5&&z>-7&&z<7)continue;const bush=new THREE.Mesh(new THREE.SphereGeometry(.24+(i%3)*.08,8,6),leafMats[i%3]);bush.position.set(x,terrainHeight(x,z)+.18,z);bush.scale.y=.7;scene.add(bush);addSolidCircle(x,z,.28+(i%3)*.08)}
-const hillMat=mat(0x668c5a);
-for(let i=0;i<18;i++){const h=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),hillMat);h.scale.set(7+(i%4)*2,2.5+(i%3),5+(i%5));h.position.set(Math.sin(i*2.4)*48,-1.2,Math.cos(i*1.7)*48);scene.add(h)}
-
-// --- Overworld detail pass: river, bridge, village, forest floor and landmarks ---
-function ribbonFromCurve(curve,width,material,yOffset=0){
- const points=curve.getPoints(180),verts=[],uv=[],indices=[];
- for(let i=0;i<points.length;i++){
-  const p=points[i],t=curve.getTangentAt(i/(points.length-1)).normalize();p.y=terrainHeight(p.x,p.z);
-  const side=new THREE.Vector3(-t.z,0,t.x).normalize();
-  const a=p.clone().addScaledVector(side,width*.5);const b=p.clone().addScaledVector(side,-width*.5);
-  a.y+=yOffset;b.y+=yOffset;verts.push(a.x,a.y,a.z,b.x,b.y,b.z);uv.push(0,i/12,1,i/12);
-  if(i<points.length-1){const n=i*2;indices.push(n,n+1,n+2,n+1,n+3,n+2);}
+// Kota modern: permukaan datar, blok jalan beraspal, trotoar, gedung bertingkat dan lampu jalan.
+scene.background=new THREE.Color(0x9eb8c9);scene.fog=new THREE.Fog(0x9eb8c9,58,175);
+const cityGround=box(220,.28,220,mat(0x777d80),0,-.18,0);cityGround.receiveShadow=true;
+const asphalt=mat(0x30363c,.94),sidewalk=mat(0xb9b8b1),lanePaint=mat(0xe7dfc2,.75),curbMat=mat(0x85898b);
+const roadWidth=8.5,blockStep=18;
+for(let k=-5;k<=5;k++){
+ const p=k*blockStep;
+ box(220,.045,roadWidth,asphalt,0,-.015,p);
+ box(roadWidth,.045,220,asphalt,p,-.014,0);
+ // marka garis putus-putus di tengah jalan
+ for(let q=-104;q<=104;q+=8){
+  box(2.8,.018,.13,lanePaint,q,.015,p);
+  box(.13,.018,2.8,lanePaint,p,.016,q);
  }
- const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
- const mesh=new THREE.Mesh(geo,material);mesh.frustumCulled=false;scene.add(mesh);return mesh;
-}
-const riverCurve=new THREE.CatmullRomCurve3([
- new THREE.Vector3(-31,.05,18),new THREE.Vector3(-21,.02,7),new THREE.Vector3(-10,.02,-1),
- new THREE.Vector3(1,.025,-10),new THREE.Vector3(13,.02,-20),new THREE.Vector3(28,.04,-34),new THREE.Vector3(39,.08,-48)
-]);
-const waterMat=new THREE.MeshPhysicalMaterial({color:0x398eaa,roughness:.18,metalness:.12,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.08});
-ribbonFromCurve(riverCurve,4.8,waterMat,.035);
-const bankMat=mat(0x887b5b);
-ribbonFromCurve(riverCurve,6.6,bankMat,-.045);
-const bridge=new THREE.Group();bridge.position.set(0,.17,-9.2);bridge.rotation.y=-.72;scene.add(bridge);
-const bridgeStone=mat(0x77766b),woodDeck=mat(0x75543a),railMat=mat(0x523a2d);
-for(let side of [-1,1]){
- box(.55,.72,5.9,bridgeStone,side*2.35,-.28,0,bridge);
- box(.22,.22,6.3,railMat,side*1.72,.8,0,bridge);
- for(let z=-2.5;z<=2.6;z+=.85){box(.18,.9,.18,railMat,side*1.72,.35,z,bridge);box(.18,.18,.18,woodDeck,side*1.72,.87,z,bridge);}
-}
-for(let z=-2.85;z<=2.85;z+=.38)box(3.6,.16,.34,woodDeck,0,.28,z,bridge);
-for(let x of [-1.5,1.5])box(.2,.22,6.1,woodDeck,x,.25,0,bridge);
-// Stone river edges and stepping stones.
-for(let i=0;i<34;i++){
- const p=riverCurve.getPoint((i+1)/36),t=riverCurve.getTangent((i+1)/36),side=new THREE.Vector3(-t.z,0,t.x).normalize();
- for(const sign of [-1,1]){const pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(.24+(i%3)*.08,0),rockMat);pebble.position.copy(p).addScaledVector(side,sign*(2.8+(i%4)*.16));pebble.position.y=.05;pebble.scale.set(1,.55,1.3);scene.add(pebble);}
-}
-// Small village with varied silhouettes, timber frames, windows, doors and roofs.
-const wallMats=[mat(0xd0b991),mat(0xb7a17e),mat(0xc8c1a7),mat(0x9f987d)];
-const roofMats=[mat(0x65443a),mat(0x485b53),mat(0x765044)];
-const timber=mat(0x55402e),glass= new THREE.MeshStandardMaterial({color:0x91b7c2,roughness:.22,metalness:.1}),doorMat=mat(0x49372b);
-function house(x,z,s=1,variant=0){
- const g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);g.scale.setScalar(s);scene.add(g);
- addSolidCircle(x,z,2.55*s);
- const w=3.8,h=2.55,d=3.3;
- box(w,h,d,wallMats[variant%wallMats.length],0,h/2,0,g);
- const roof=new THREE.Mesh(new THREE.ConeGeometry(3.05,2.25,4),roofMats[variant%roofMats.length]);roof.position.y=h+1.05;roof.rotation.y=Math.PI/4;roof.scale.z=1.05;g.add(roof);
- // Dark fascia and exposed corner timbers.
- for(const xx of [-1.78,1.78])for(const zz of [-1.48,1.48])box(.13,h,.13,timber,xx,h/2,zz,g);
- box(1.9,.13,.13,timber,0,2.25,1.68,g);
- // Front door, lintel, windows and shutters.
- box(.82,1.65,.12,doorMat,-.15,.83,1.72,g);
- box(.98,.12,.18,timber,-.15,1.72,1.72,g);
- for(const wx of [-1.25,1.18]){
-  box(.72,.78,.13,timber,wx,1.42,1.72,g);box(.55,.61,.06,glass,wx,1.43,1.8,g);
-  box(.08,.68,.07,timber,wx,1.43,1.85,g);box(.64,.07,.07,timber,wx,1.43,1.85,g);
+ // trotoar di kedua sisi setiap jalan
+ for(const side of [-1,1]){
+  box(220,.16,1.45,sidewalk,0,.025,p+side*(roadWidth/2+.78));
+  box(1.45,.16,220,sidewalk,p+side*(roadWidth/2+.78),.025,0);
+  box(220,.18,.16,curbMat,0,.02,p+side*(roadWidth/2+.05));
+  box(.16,.18,220,curbMat,p+side*(roadWidth/2+.05),.02,0);
  }
- // Porch canopy and posts.
- box(2.3,.13,1.1,roofMats[(variant+1)%3],0,2.05,2.02,g);
- for(const xx of [-.95,.95])box(.12,1.95,.12,timber,xx,1.02,2.38,g);
- // Chimney.
- box(.42,1.2,.42,mat(0x76685c),1.15,3.25,-.55,g);
- for(let i=0;i<3;i++)box(.46,.09,.46,mat(0x5e554e),1.15,3.75+i*.08,-.55,g);
- // Foundation and path stones.
- box(4,.18,3.5,bridgeStone,0,.08,0,g);
- for(let i=0;i<5;i++){const stone=new THREE.Mesh(new THREE.BoxGeometry(.44,.07,.38),mat(0x9a927e));stone.position.set(-.15,.13,2.9+i*.65);g.add(stone);}
+}
+const buildingWalls=[mat(0xb9c1c7),mat(0xd1c9b9),mat(0x8e9ba6),mat(0xd8dce0),mat(0x9daba9),mat(0xc2b5a3)];
+const glassMat=new THREE.MeshPhysicalMaterial({color:0x4f8196,roughness:.2,metalness:.28,clearcoat:.8});
+const darkGlass=new THREE.MeshStandardMaterial({color:0x263d4d,roughness:.25,metalness:.35});
+const roofMat=mat(0x555e65),metalMat=mat(0x4c555c,.45,.65),neonMat=new THREE.MeshStandardMaterial({color:0x67d9e8,emissive:0x167b91,emissiveIntensity:1.1});
+function building(x,z,w,d,floors,variant=0){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const floorH=2.75,h=floors*floorH;
+ box(w,h,d,buildingWalls[variant%buildingWalls.length],0,h/2,0,g);
+ box(w+.3,.22,d+.3,roofMat,0,h+.11,0,g);
+ // Pita kaca vertikal dan jendela berulang pada empat sisi.
+ const windowW=1.05,windowH=1.55,gap=1.0;
+ for(let y=1.85;y<h-.4;y+=floorH){
+  for(let xx=-w/2+1.05;xx<w/2-.55;xx+=windowW+gap){
+   box(windowW,windowH,.055,glassMat,xx,y,d/2+.035,g);
+   box(windowW,windowH,.055,glassMat,xx,y,-d/2-.035,g);
+   box(.055,windowH,windowW,darkGlass,w/2+.035,y,xx,g);
+   box(.055,windowH,windowW,darkGlass,-w/2-.035,y,xx,g);
+  }
+  // lis beton antar lantai
+  box(w+.12,.11,d+.12,curbMat,0,y+floorH*.52,0,g);
+ }
+ // Pintu masuk dan kanopi di sisi depan.
+ box(1.5,2.15,.12,darkGlass,-.6,1.08,d/2+.09,g);
+ box(2.2,.16,1.05,metalMat,-.6,2.25,d/2+.5,g);
+ // Detail atap: ruang mesin, ventilasi dan antena.
+ box(w*.34,.85,d*.3,metalMat,w*.2,h+.62,-d*.18,g);
+ for(let n=0;n<3;n++)box(.18,.55,.18,metalMat,w*.2+(n-1)*.48,h+1.28,-d*.18,g);
+ addSolidCircle(x,z,Math.max(w,d)*.57);
  return g;
 }
-house(17,-17,1.05,0);house(25,-14,.82,1);house(18,-25,.76,2);house(31,-23,.92,3);house(9,-22,.68,1);
-const villagePath=new THREE.CatmullRomCurve3([[8,-10],[14,-14],[19,-18],[26,-22],[33,-27]].map(([x,z])=>new THREE.Vector3(x,terrainHeight(x,z)+.025,z)));
-const villageRoadMat=mat(0xa99470);ribbonFromCurve(villagePath,2.8,villageRoadMat,.015);
-// Fence sections, gates and warm lantern posts.
-function fence(x,z,length,angle=0){const g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);g.rotation.y=angle;scene.add(g);for(let i=0;i<=length;i++){const px=x+Math.cos(angle)*(-length*.5+i),pz=z-Math.sin(angle)*(-length*.5+i);addSolidCircle(px,pz,.17);box(.13,1.05,.13,railMat,-length*.5+i,.52,0,g);if(i<length){box(1,.13,.13,woodDeck,-length*.5+i+.5,.78,0,g);box(1,.13,.13,woodDeck,-length*.5+i+.5,.35,0,g);}}}
-fence(14,-12,7,.2);fence(29,-12,8,-.2);fence(13,-28,7,-.1);
-function lantern(x,z){const g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);scene.add(g);cyl(.09,.12,2.3,railMat,0,1.15,0,g);box(.5,.08,.5,timber,0,2.35,0,g);const glow=new THREE.Mesh(new THREE.BoxGeometry(.27,.42,.27),new THREE.MeshBasicMaterial({color:0xffd58a}));glow.position.y=2.08;g.add(glow);const light=new THREE.PointLight(0xffc879,.8,7);light.position.y=2.1;g.add(light);}
-lantern(14,-14);lantern(27,-18);lantern(19,-26);
-// More organic broadleaf trees: clustered crowns, visible branches and varied foliage.
-function broadTree(x,z,s=1,seed=0){
- const g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);g.scale.setScalar(s);scene.add(g);
- addSolidCircle(x,z,.48*s);
- cyl(.2,.36,2.8,trunk,0,1.4,0,g);
- for(let k=0;k<4;k++){const branch=cyl(.075,.13,1.25,trunk,0,2.15,0,g);branch.rotation.z=(k%2?1:-1)*(.42+k*.08);branch.rotation.x=(k-1.5)*.17;branch.position.x=(k%2?1:-1)*.35;branch.position.y=2.25;}
- for(let k=0;k<7;k++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.9+(k%3)*.13,1),leafMats[(seed+k)%3]);const a=k*2.399;crown.position.set(Math.cos(a)*.78,2.9+(k%3)*.42,Math.sin(a)*.72);crown.scale.set(1.05,.92,1);g.add(crown);}
+// Gedung tinggi di pusat kota, gedung menengah dan ruko di area luar.
+for(let ix=-4;ix<=4;ix++)for(let iz=-4;iz<=4;iz++){
+ const x=ix*blockStep+9,z=iz*blockStep+9;
+ if(Math.abs(x)<10&&Math.abs(z)<10)continue;
+ const edge=Math.max(Math.abs(ix),Math.abs(iz));
+ const floors=edge<=1?7+((ix*3+iz*5+30)%5):edge<=2?4+((ix+iz+20)%3):2+((ix*2+iz+30)%3);
+ const w=7.1+((ix+iz+20)%3)*.55,d=7.1+((ix*2-iz+30)%3)*.5;
+ building(x,z,w,d,floors,Math.abs(ix*7+iz*3)%buildingWalls.length);
 }
-for(let i=0;i<42;i++){const a=i*2.4,r=23+Math.sqrt(i)*2.3;broadTree(Math.cos(a)*r,Math.sin(a)*r,.8+(i%4)*.12,i%3);}
-// Grass tufts and small flowers along the trail.
-const flowerMats=[mat(0xf0d7d0),mat(0xe8d98d),mat(0xd9c8ef)];
-for(let i=0;i<170;i++){
- const x=Math.sin(i*19.13)*28,z=Math.cos(i*7.31)*34;
- if(Math.abs(x)<3&&z>-12&&z<8)continue;
- const tuft=new THREE.Group();tuft.position.set(x,terrainHeight(x,z)+.02,z);scene.add(tuft);
- for(let k=0;k<3;k++){const blade=new THREE.Mesh(new THREE.ConeGeometry(.035,.34,4),mat(0x47733b));blade.position.set((k-1)*.08,.17,0);blade.rotation.z=(k-1)*.24;tuft.add(blade);}
- if(i%5===0){const bloom=new THREE.Mesh(new THREE.SphereGeometry(.09,7,6),flowerMats[i%3]);bloom.position.y=.34;tuft.add(bloom);}
+// Ruko kecil di beberapa blok, memberi variasi fungsi kawasan.
+for(let i=0;i<12;i++){
+ const x=-72+i*13,z=54;
+ if(Math.abs(x)<12)continue;
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ box(5.6,3.5,5.8,buildingWalls[i%buildingWalls.length],0,1.75,0,g);
+ box(5.8,1.3,.1,darkGlass,0,1.45,2.96,g);
+ box(6,.2,6.1,roofMat,0,3.55,0,g);
+ addSolidCircle(x,z,3.2);
 }
-// Distant layered mountain ridge to give the horizon scale.
-const mountainMats=[mat(0x718d80),mat(0x829b89),mat(0x9eaa91)];
-for(let i=0;i<20;i++){const peak=new THREE.Mesh(new THREE.ConeGeometry(8+(i%4)*2,11+(i%5)*2,7),mountainMats[i%3]);peak.position.set(-85+i*9,-.3,-76-(i%3)*5);peak.rotation.y=i*.37;scene.add(peak);}
-
-const sunBall=new THREE.Mesh(new THREE.SphereGeometry(3,16,12),new THREE.MeshBasicMaterial({color:0xffe5a3}));sunBall.position.set(-35,42,-65);scene.add(sunBall);
-for(let i=0;i<12;i++){const cloud=new THREE.Group();cloud.position.set(Math.sin(i*4)*48,20+(i%4)*3,-35-i*8);scene.add(cloud);for(let j=0;j<4;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(2.2+(j%2)*.7,10,8),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.72}));puff.position.set(j*2.2,Math.sin(j)*.6,0);cloud.add(puff)}}
+// Lampu jalan dengan tiang, lengan dan sumber cahaya hemat.
+const poleMat=mat(0x41494e,.5,.7),lampMat=new THREE.MeshStandardMaterial({color:0xfff0c2,emissive:0xffd47a,emissiveIntensity:.8});
+function streetLight(x,z,rot=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);
+ cyl(.075,.11,4.6,poleMat,0,2.3,0,g);
+ box(1.25,.09,.1,poleMat,.55,4.48,0,g);
+ box(.48,.13,.34,lampMat,1.05,4.38,0,g);
+ addSolidCircle(x,z,.22);
+}
+for(let k=-4;k<=4;k++)for(let q=-4;q<=4;q++){
+ if((k+q)%2===0){streetLight(k*18+5.1,q*18+4.5);streetLight(k*18-5.1,q*18-4.5,Math.PI);}
+}
+// Pohon kota kecil di pulau trotoar, bukan hutan yang memenuhi peta.
+for(let i=0;i<28;i++){
+ const x=-72+(i%7)*24,z=-66+Math.floor(i/7)*42;
+ if(Math.abs(x)<13&&Math.abs(z)<13)continue;
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ cyl(.16,.22,2.1,trunk,0,1.05,0,g);
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(1.15,10,8),leafMats[i%3]);crown.position.y=2.65;crown.scale.set(1,1.1,1);g.add(crown);
+ addSolidCircle(x,z,.5);
+}
+// Marka zebra cross dan halte sederhana pada persimpangan utama.
+for(const axis of [-1,1])for(let n=-3;n<=3;n++){
+ for(let j=-4;j<=4;j++)box(.62,.025,.22,lanePaint,axis*4.1,.035,n*18+j*.62);
+}
+const busStopMat=mat(0x526a75,.4,.4);
+for(const [x,z] of [[-13,9],[31,-9],[49,27]]){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ box(2.8,.12,1.35,metalMat,0,1.9,0,g);box(2.5,1.55,.08,glassMat,0,1.05,-.58,g);
+ for(const sx of [-1,1])cyl(.055,.055,2.0,poleMat,sx*1.2,1,0,g);
+ box(1.6,.12,.48,woodDeck,0,.65,-.2,g);
+ addSolidCircle(x,z,.85);
+}
+const sunBall=new THREE.Mesh(new THREE.SphereGeometry(2.6,16,12),new THREE.MeshBasicMaterial({color:0xffe6b7}));sunBall.position.set(-35,42,-65);scene.add(sunBall);
+for(let i=0;i<10;i++){const cloud=new THREE.Group();cloud.position.set(Math.sin(i*4)*48,24+(i%4)*3,-35-i*8);scene.add(cloud);for(let j=0;j<4;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(2.2+(j%2)*.7,10,8),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.62}));puff.position.set(j*2.2,Math.sin(j)*.6,0);cloud.add(puff)}}
 let proceduralPose=[];let moodName='',moodUntil=0;let vrm=null,mixer=null,idleAction=null,walkAction=null,runAction=null,locomotionState='idle',head=null,hips=null,spine=null,chest=null,neck=null,leftEye=null,rightEye=null,baseSpine=null,baseChest=null,baseHips=null,baseNeck=null,rightArm=null,leftArm=null,rightElbow=null,leftElbow=null,rightLeg=null,leftLeg=null,rightKnee=null,leftKnee=null,baseHead=null,baseRightArm=null,baseLeftArm=null,baseRightElbow=null,baseLeftElbow=null,actionUntil=0,actionStarted=0,active='',chatHistory=[],talking=false,mouthUntil=0;
 const loader=new GLTFLoader();loader.crossOrigin='anonymous';loader.register(parser=>new VRMLoaderPlugin(parser));loader.register(parser=>new VRMAnimationLoaderPlugin(parser));
 status.textContent='Mengunduh Serafina…';
