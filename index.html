@@ -327,7 +327,7 @@ const interactBtn=document.createElement('button');interactBtn.id='interactBtn';
 /* GTA-inspired first playable vehicle system */
 const vehicleMat=(c,r=.55,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const carPaint=vehicleMat(0x183d72,.28,.62),carGlass=vehicleMat(0x8fb9c9,.18,.25),rubber=vehicleMat(0x17191d,.9),rim=vehicleMat(0xb9c2ca,.24,.8),lamp=vehicleMat(0xffefb0,.2,.15),tailLamp=vehicleMat(0xd52626,.3,.1);
-const playerCar=new THREE.Group();playerCar.position.set(0,0,5);scene.add(playerCar);
+const playerCar=new THREE.Group();playerCar.position.set(0,0,3.4);scene.add(playerCar);
 box(1.95,.62,3.75,carPaint,0,.72,0,playerCar);
 box(1.72,.72,1.8,carPaint,0,1.32,-.22,playerCar);
 box(1.58,.55,1.55,carGlass,0,1.38,-.22,playerCar);
