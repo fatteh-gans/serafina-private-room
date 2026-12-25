@@ -153,36 +153,55 @@ const glassMat=new THREE.MeshPhysicalMaterial({color:0x4f8196,roughness:.2,metal
 const darkGlass=new THREE.MeshStandardMaterial({color:0x263d4d,roughness:.25,metalness:.35});
 const roofMat=mat(0x555e65),metalMat=mat(0x4c555c,.45,.65),neonMat=new THREE.MeshStandardMaterial({color:0x67d9e8,emissive:0x167b91,emissiveIntensity:1.1});
 const interactiveBuildings=[];
+const CITY_BUILDING_URL='https://mint.gg/free-3d-models/download/realistic-city-building.glb';
+const cityBuildingLoader=new GLTFLoader();
+let cityBuildingAssetPromise=null;
+function loadCityBuildingAsset(){
+ if(!cityBuildingAssetPromise)cityBuildingAssetPromise=cityBuildingLoader.loadAsync(CITY_BUILDING_URL);
+ return cityBuildingAssetPromise;
+}
 function building(x,z,w,d,floors,variant=0){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  const floorH=2.75,h=floors*floorH;
- box(w,h,d,buildingWalls[variant%buildingWalls.length],0,h/2,0,g);
- box(w+.3,.22,d+.3,roofMat,0,h+.11,0,g);
- // Pita kaca vertikal dan jendela berulang pada empat sisi.
- const windowW=1.05,windowH=1.55,gap=1.0;
- for(let y=1.85;y<h-.4;y+=floorH){
-  for(let xx=-w/2+1.05;xx<w/2-.55;xx+=windowW+gap){
-   box(windowW,windowH,.055,glassMat,xx,y,d/2+.035,g);
-   box(windowW,windowH,.055,glassMat,xx,y,-d/2-.035,g);
-   box(.055,windowH,windowW,darkGlass,w/2+.035,y,xx,g);
-   box(.055,windowH,windowW,darkGlass,-w/2-.035,y,xx,g);
+ const assetSlot=new THREE.Group();g.add(assetSlot);
+ // Aset gedung GLB asli dimuat satu kali lalu dipakai ulang sebagai variasi instanced-clone.
+ loadCityBuildingAsset().then(gltf=>{
+  const model=gltf.scene.clone(true);
+  const bounds=new THREE.Box3().setFromObject(model);
+  const size=bounds.getSize(new THREE.Vector3());
+  const scale=h/Math.max(size.y,.001);
+  model.scale.setScalar(scale);
+  const scaledBounds=new THREE.Box3().setFromObject(model);
+  const center=scaledBounds.getCenter(new THREE.Vector3());
+  model.position.set(-center.x,-scaledBounds.min.y,-center.z);
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=o.material.clone();}}});
+  assetSlot.add(model);
+ }).catch(error=>{
+  console.warn('City GLB unavailable, using lightweight fallback:',error);
+  // Fallback sederhana hanya jika asset eksternal gagal diunduh.
+  box(w,h,d,buildingWalls[variant%buildingWalls.length],0,h/2,0,assetSlot);
+  box(w+.3,.22,d+.3,roofMat,0,h+.11,0,assetSlot);
+  for(let y=1.8;y<h-.4;y+=floorH){
+   for(let xx=-w/2+1;xx<w/2-.6;xx+=1.9){
+    box(1.05,1.5,.06,glassMat,xx,y,d/2+.04,assetSlot);
+    box(1.05,1.5,.06,glassMat,xx,y,-d/2-.04,assetSlot);
+   }
   }
-  // lis beton antar lantai
-  box(w+.12,.11,d+.12,curbMat,0,y+floorH*.52,0,g);
- }
- // Pintu berengsel, kusen, gagang, dan kanopi di sisi depan.
- const hinge=new THREE.Group();hinge.position.set(-.6,0,d/2+.12);g.add(hinge);
- box(1.28,2.12,.12,darkGlass,.64,1.06,0,hinge);
- box(.08,.18,.08,metalMat,1.12,1.05,.1,hinge);
- box(1.55,.12,.16,metalMat,-.6,2.2,d/2+.12,g);
- // Interior tiap gedung dibuat terpisah agar bisa ditampilkan saat pintu dimasuki.
+ });
+ // Kusen, pintu dan gagang interaktif dipasang di fasad depan aset.
+ const doorFrame=mat(0x303c45,.45,.4),doorGlass=new THREE.MeshPhysicalMaterial({color:0x28495b,roughness:.2,metalness:.3,transparent:true,opacity:.9});
+ box(1.55,2.35,.22,doorFrame,-.6,1.17,d/2+.18,g);
+ const hinge=new THREE.Group();hinge.position.set(-1.22,0,d/2+.31);g.add(hinge);
+ box(1.18,2.12,.12,doorGlass,.59,1.06,0,hinge);
+ box(.07,.2,.08,metalMat,1.04,1.05,.1,hinge);
+ box(1.8,.16,.55,roofMat,-.6,2.48,d/2+.36,g);
+ // Interior sederhana tetap bisa dimasuki lewat pintu.
  const interior=new THREE.Group();interior.position.set(x,0,z);interior.visible=false;scene.add(interior);
  const insideFloor=mat(0x77736d),insideWall=mat(0xc7c3bb),insideTrim=mat(0x555d64),insideLight=mat(0xffe8b7);
  box(6,.16,6,insideFloor,0,.02,0,interior);
  box(.16,3,6,insideWall,-3,1.55,0,interior);
  box(.16,3,6,insideWall,3,1.55,0,interior);
  box(6,3,.16,insideWall,0,1.55,-3,interior);
- // Dinding depan menyisakan bukaan pintu.
  box(1.65,3,.16,insideWall,-2.175,1.55,3,interior);
  box(2.85,3,.16,insideWall,1.575,1.55,3,interior);
  box(6.1,.18,.18,insideTrim,0,3.08,0,interior);
@@ -193,9 +212,6 @@ function building(x,z,w,d,floors,variant=0){
  box(.12,1.1,.12,insideTrim,-1.45,1.1,-1.25,interior);
  const ceilingLamp=new THREE.Mesh(new THREE.BoxGeometry(1.1,.08,.35),insideLight);ceilingLamp.position.set(0,2.85,-.4);interior.add(ceilingLamp);
  interactiveBuildings.push({x,z,w,d,exterior:g,interior,hinge,doorX:x-.6,doorZ:z+d/2+.2});
- // Detail atap: ruang mesin, ventilasi dan antena.
- box(w*.34,.85,d*.3,metalMat,w*.2,h+.62,-d*.18,g);
- for(let n=0;n<3;n++)box(.18,.55,.18,metalMat,w*.2+(n-1)*.48,h+1.28,-d*.18,g);
  addSolidCircle(x,z,Math.max(w,d)*.57);
  return g;
 }
