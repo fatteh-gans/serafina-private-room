@@ -138,12 +138,14 @@ for(let k=-5;k<=5;k++){
   box(220,.2,.18,curbMat,0,.025,p+side*(roadWidth/2+.08));
   box(.18,.2,220,curbMat,p+side*(roadWidth/2+.08),.025,0);
  }
- // Zebra cross hanya di area persimpangan, dua arah.
+}
+for(let ix=-5;ix<=5;ix++)for(let iz=-5;iz<=5;iz++){
+ const px=ix*blockStep,pz=iz*blockStep;
  for(let j=-4;j<=4;j++){
-  box(.58,.026,.22,lanePaint,p+j*.78,.035,p-4.55);
-  box(.58,.026,.22,lanePaint,p+j*.78,.035,p+4.55);
-  box(.22,.026,.58,lanePaint,p-4.55,.035,p+j*.78);
-  box(.22,.026,.58,lanePaint,p+4.55,.035,p+j*.78);
+  box(.58,.026,.22,lanePaint,px+j*.78,.035,pz-4.55);
+  box(.58,.026,.22,lanePaint,px+j*.78,.035,pz+4.55);
+  box(.22,.026,.58,lanePaint,px-4.55,.035,pz+j*.78);
+  box(.22,.026,.58,lanePaint,px+4.55,.035,pz+j*.78);
  }
 }
 const buildingWalls=[mat(0xb9c1c7),mat(0xd1c9b9),mat(0x8e9ba6),mat(0xd8dce0),mat(0x9daba9),mat(0xc2b5a3)];
@@ -291,13 +293,13 @@ function useBuilding(){
  if(!vrm)return;
  if(insideBuilding){
   const b=insideBuilding;b.interior.visible=false;b.exterior.visible=true;b.hinge.rotation.y=0;
-  vrm.scene.position.set(b.doorX,b.doorZ+1.15,vrm.scene.position.y);
+  vrm.scene.position.set(b.doorX,0,b.z+b.d/2+2.35);
   insideBuilding=null;interactBtn.style.display='none';say('Kamu keluar dari gedung.');
   return;
  }
  const b=nearestBuilding;if(!b)return;
  b.exterior.visible=false;b.interior.visible=true;b.hinge.rotation.y=-Math.PI/2;
- insideBuilding=b;vrm.scene.position.set(b.x,b.z-.4,0);vrm.scene.rotation.set(0,Math.PI,0);
+ insideBuilding=b;vrm.scene.position.set(b.x,0,b.z-.4);vrm.scene.rotation.set(0,Math.PI,0);
  interactBtn.textContent='🚪 Keluar Gedung';interactBtn.style.display='block';
  say('Kamu masuk ke dalam gedung. Tekan tombol Keluar Gedung untuk kembali ke jalan.');
 }
