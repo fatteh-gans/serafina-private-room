@@ -212,7 +212,7 @@ for(let i=0;i<28;i++){
 for(const axis of [-1,1])for(let n=-3;n<=3;n++){
  for(let j=-4;j<=4;j++)box(.62,.025,.22,lanePaint,axis*4.1,.035,n*18+j*.62);
 }
-const busStopMat=mat(0x526a75,.4,.4);
+const busStopMat=mat(0x526a75,.4,.4),woodDeck=mat(0x657078,.72,.18);
 for(const [x,z] of [[-13,9],[31,-9],[49,27]]){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  box(2.8,.12,1.35,metalMat,0,1.9,0,g);box(2.5,1.55,.08,glassMat,0,1.05,-.58,g);
