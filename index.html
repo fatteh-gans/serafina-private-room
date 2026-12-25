@@ -323,6 +323,47 @@ const sunBall=new THREE.Mesh(new THREE.SphereGeometry(2.6,16,12),new THREE.MeshB
 for(let i=0;i<10;i++){const cloud=new THREE.Group();cloud.position.set(Math.sin(i*4)*48,24+(i%4)*3,-35-i*8);scene.add(cloud);for(let j=0;j<4;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(2.2+(j%2)*.7,10,8),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.62}));puff.position.set(j*2.2,Math.sin(j)*.6,0);cloud.add(puff)}}
 let insideBuilding=null;let nearestBuilding=null;
 const interactBtn=document.createElement('button');interactBtn.id='interactBtn';interactBtn.textContent='🚪 Masuk Gedung';interactBtn.style.cssText='display:none;position:fixed;left:50%;bottom:165px;transform:translateX(-50%);z-index:10;padding:13px 20px;border-radius:15px;background:linear-gradient(120deg,#7130c9,#b05cff);border:1px solid #e0c2ff;box-shadow:0 5px 20px #0009;color:white;font-weight:700';document.body.appendChild(interactBtn);
+
+/* GTA-inspired first playable vehicle system */
+const vehicleMat=(c,r=.55,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const carPaint=vehicleMat(0x183d72,.28,.62),carGlass=vehicleMat(0x8fb9c9,.18,.25),rubber=vehicleMat(0x17191d,.9),rim=vehicleMat(0xb9c2ca,.24,.8),lamp=vehicleMat(0xffefb0,.2,.15),tailLamp=vehicleMat(0xd52626,.3,.1);
+const playerCar=new THREE.Group();playerCar.position.set(0,0,5);scene.add(playerCar);
+box(1.95,.62,3.75,carPaint,0,.72,0,playerCar);
+box(1.72,.72,1.8,carPaint,0,1.32,-.22,playerCar);
+box(1.58,.55,1.55,carGlass,0,1.38,-.22,playerCar);
+box(1.88,.16,1.0,carPaint,0,1.0,-1.25,playerCar);
+box(1.88,.14,.85,carPaint,0,1.0,1.35,playerCar);
+for(const side of [-1,1]){
+ for(const z of [-1.18,1.18]){
+  const tire=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.22,16),rubber);
+  tire.rotation.z=Math.PI/2;tire.position.set(side*1.0,.42,z);playerCar.add(tire);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.235,12),rim);
+  hub.rotation.z=Math.PI/2;hub.position.set(side*1.0,.42,z);playerCar.add(hub);
+ }
+ box(.08,.18,.48,lamp,side*.72,.78,-1.9,playerCar);
+ box(.08,.18,.48,tailLamp,side*.72,.78,1.9,playerCar);
+ box(.07,.22,.62,carGlass,side*.99,1.32,-.22,playerCar);
+}
+box(1.8,.12,.08,vehicleMat(0x111820),0,1.78,-.22,playerCar);
+let driving=false,carSpeed=0,carSteer=0,carNear=false;
+const vehicleBtn=document.createElement('button');vehicleBtn.textContent='🚗 Masuk Mobil';vehicleBtn.style.cssText='display:none;position:fixed;left:50%;bottom:165px;transform:translateX(-50%);z-index:11;padding:13px 20px;border-radius:15px;background:linear-gradient(120deg,#1765a8,#28a6cc);border:1px solid #b9ecff;box-shadow:0 5px 20px #0009;color:white;font-weight:700';document.body.appendChild(vehicleBtn);
+const drivingHint=document.createElement('div');drivingHint.style.cssText='display:none;position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:8;padding:9px 14px;border-radius:12px;background:#081725dd;border:1px solid #69bce0;color:white;font:600 12px system-ui;white-space:nowrap';drivingHint.textContent='🚗 Analog: maju / mundur / belok · Tombol Keluar Mobil';document.body.appendChild(drivingHint);
+function toggleVehicle(){
+ if(!vrm)return;
+ if(!driving){
+  if(Math.hypot(vrm.scene.position.x-playerCar.position.x,vrm.scene.position.z-playerCar.position.z)>3.8)return;
+  driving=true;carSpeed=0;vrm.scene.visible=false;vehicleBtn.style.display='none';interactBtn.style.display='none';drivingHint.style.display='block';
+  say('Kamu masuk mobil. Dorong analog ke atas untuk gas, kiri/kanan untuk belok.');
+ }else{
+  driving=false;vrm.scene.visible=true;
+  const side=new THREE.Vector3(1,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),playerCar.rotation.y);
+  vrm.scene.position.set(playerCar.position.x+side.x*1.7,0,playerCar.position.z+side.z*1.7);
+  vrm.scene.rotation.y=playerCar.rotation.y;drivingHint.style.display='none';vehicleBtn.style.display='none';
+  say('Kamu keluar dari mobil.');
+ }
+}
+vehicleBtn.addEventListener('click',toggleVehicle);
+
 let proceduralPose=[];let moodName='',moodUntil=0;let vrm=null,mixer=null,idleAction=null,walkAction=null,runAction=null,locomotionState='idle',head=null,hips=null,spine=null,chest=null,neck=null,leftEye=null,rightEye=null,baseSpine=null,baseChest=null,baseHips=null,baseNeck=null,rightArm=null,leftArm=null,rightElbow=null,leftElbow=null,rightLeg=null,leftLeg=null,rightKnee=null,leftKnee=null,baseHead=null,baseRightArm=null,baseLeftArm=null,baseRightElbow=null,baseLeftElbow=null,actionUntil=0,actionStarted=0,active='',chatHistory=[],talking=false,mouthUntil=0;
 const loader=new GLTFLoader();loader.crossOrigin='anonymous';loader.register(parser=>new VRMLoaderPlugin(parser));loader.register(parser=>new VRMAnimationLoaderPlugin(parser));
 status.textContent='Mengunduh Serafina…';
@@ -445,7 +486,21 @@ function animate(){
   const floorY=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);
   vrm.scene.position.y=THREE.MathUtils.lerp(vrm.scene.position.y,floorY,Math.min(1,dt*14));
  }
- if(vrm){
+ if(driving){
+  const throttle=-joystick.y,steering=joystick.x;
+  carSpeed=THREE.MathUtils.lerp(carSpeed,throttle>0.12?8:throttle<-.12?-3:0,Math.min(1,dt*(throttle===0?2.8:1.7)));
+  carSteer=THREE.MathUtils.lerp(carSteer,steering,Math.min(1,dt*4));
+  playerCar.rotation.y-=carSteer*carSpeed*.095*dt;
+  const forward=new THREE.Vector3(Math.sin(playerCar.rotation.y),0,Math.cos(playerCar.rotation.y));
+  playerCar.position.addScaledVector(forward,carSpeed*dt);
+  playerCar.position.x=THREE.MathUtils.clamp(playerCar.position.x,-104,104);
+  playerCar.position.z=THREE.MathUtils.clamp(playerCar.position.z,-104,104);
+  const target=new THREE.Vector3(playerCar.position.x,1.15,playerCar.position.z);
+  const delta=target.sub(controls.target).multiplyScalar(Math.min(1,dt*3.5));controls.target.add(delta);camera.position.add(delta);
+ }else if(vrm){
+  const carDistance=Math.hypot(vrm.scene.position.x-playerCar.position.x,vrm.scene.position.z-playerCar.position.z);
+  if(carDistance<4.2&&!insideBuilding){vehicleBtn.style.display='block';vehicleBtn.textContent='🚗 Masuk Mobil';}
+  else if(!driving)vehicleBtn.style.display='none';
   if(!moving&&(active==='walk'||active==='run')){active='';actionUntil=0;setLocomotion('idle');vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);}
   if(moving&&(active==='walk'||active==='run')){const desired=sprinting?'run':'walk';if(active!==desired)active=desired;const cadence=THREE.MathUtils.clamp(inputStrength*(desired==='run'?1.12:1),.65,1.3);setLocomotion(desired,cadence);}
   if(moving){
@@ -486,7 +541,7 @@ function animate(){
     const dist=Math.hypot(vrm.scene.position.x-b.doorX,vrm.scene.position.z-b.doorZ);
     if(dist<closest){closest=dist;nearestBuilding=b;}
    }
-   interactBtn.style.display=nearestBuilding?'block':'none';
+   interactBtn.style.display=nearestBuilding&&!carNear?'block':'none';
    interactBtn.textContent='🚪 Masuk Gedung';
   }
   const followTarget=new THREE.Vector3(vrm.scene.position.x,vrm.scene.position.y+1.05,vrm.scene.position.z);
