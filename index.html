@@ -196,22 +196,67 @@ function building(x,z,w,d,floors,variant=0){
  box(1.18,2.12,.12,doorGlass,.59,1.06,0,hinge);
  box(.07,.2,.08,metalMat,1.04,1.05,.1,hinge);
  box(1.8,.16,.55,roofMat,-.6,2.48,d/2+.36,g);
- // Interior sederhana tetap bisa dimasuki lewat pintu.
+ // Interior lobby modern yang benar-benar berbeda dari ruangan kosong:
+ // lantai marmer berpola, resepsionis, lounge, tanaman, lift, signage dan pencahayaan.
  const interior=new THREE.Group();interior.position.set(x,0,z);interior.visible=false;scene.add(interior);
- const insideFloor=mat(0x77736d),insideWall=mat(0xc7c3bb),insideTrim=mat(0x555d64),insideLight=mat(0xffe8b7);
- box(6,.16,6,insideFloor,0,.02,0,interior);
- box(.16,3,6,insideWall,-3,1.55,0,interior);
- box(.16,3,6,insideWall,3,1.55,0,interior);
- box(6,3,.16,insideWall,0,1.55,-3,interior);
- box(1.65,3,.16,insideWall,-2.175,1.55,3,interior);
- box(2.85,3,.16,insideWall,1.575,1.55,3,interior);
- box(6.1,.18,.18,insideTrim,0,3.08,0,interior);
- box(1.5,.12,1.1,insideTrim,1.15,.72,-.7,interior);
- box(.12,.85,.12,insideTrim,.55,.42,-.7,interior);
- box(.12,.85,.12,insideTrim,1.75,.42,-.7,interior);
- box(1.2,.08,.8,insideWall,-1.45,.55,-1.25,interior);
- box(.12,1.1,.12,insideTrim,-1.45,1.1,-1.25,interior);
- const ceilingLamp=new THREE.Mesh(new THREE.BoxGeometry(1.1,.08,.35),insideLight);ceilingLamp.position.set(0,2.85,-.4);interior.add(ceilingLamp);
+ const tileMat=[mat(0xc8c5bf,.32),mat(0xaaaeb0,.35),mat(0xd9d5cc,.3)];
+ const wallMat=mat(0xe0ded7,.82),accentWall=mat(0x344653,.65),woodMat=mat(0x684a36,.5),woodLight=mat(0x987052,.48);
+ const chrome=mat(0x87949a,.25,.8),sofaMat=mat(variant%2?0x344e61:0x55446d,.9),plantMat=mat(0x28613e);
+ // Lantai marmer dengan border dan ubin modular.
+ box(6.2,.18,6.2,tileMat[0],0,.02,0,interior);
+ box(5.95,.025,5.95,mat(0x777d82,.3,.15),0,.125,0,interior);
+ for(let tx=-2.5;tx<=2.5;tx+=1)for(let tz=-2.5;tz<=2.5;tz+=1){
+  box(.96,.018,.96,tileMat[(Math.round(tx+tz+10))%3],tx,.15,tz,interior);
+ }
+ // Dinding dengan panel aksen dan bukaan pintu depan.
+ box(.16,3.15,6,wallMat,-3,1.72,0,interior);
+ box(.16,3.15,6,wallMat,3,1.72,0,interior);
+ box(6,3.15,.16,accentWall,0,1.72,-3,interior);
+ box(1.65,3.15,.16,wallMat,-2.175,1.72,3,interior);
+ box(2.85,3.15,.16,wallMat,1.575,1.72,3,interior);
+ // Panel kayu dan logo dekoratif di dinding belakang.
+ for(let px=-2.55;px<=2.5;px+=.42)box(.025,2.35,.045,woodLight,px,1.65,-2.89,interior);
+ box(2.2,.72,.08,woodMat,0,2.25,-2.82,interior);
+ box(1.72,.06,.035,neonMat,0,2.25,-2.76,interior);
+ // Meja resepsionis di sisi kiri, lengkap dengan top, kaki dan layar.
+ box(1.85,.92,.72,woodMat,-1.72,.65,-1.55,interior);
+ box(1.95,.09,.8,chrome,-1.72,1.15,-1.55,interior);
+ box(.78,.42,.045,darkGlass,-1.72,1.42,-1.52,interior);
+ box(.12,.42,.08,chrome,-2.48,.85,-1.55,interior);
+ // Area tunggu: sofa modular dan meja kopi.
+ box(1.8,.42,.68,sofaMat,1.62,.42,.85,interior);
+ box(1.8,.68,.22,sofaMat,1.62,.82,1.08,interior);
+ for(const sx of [1.0,2.24])for(const sz of [.62,1.08])box(.09,.35,.09,woodMat,sx,.18,sz,interior);
+ box(1.05,.16,.72,woodMat,.55,.43,-.1,interior);
+ box(1.12,.06,.78,chrome,.55,.54,-.1,interior);
+ // Lift dekoratif di sisi kanan.
+ box(1.25,2.55,.12,chrome,2.88,1.45,-1.55,interior);
+ box(.53,2.28,.055,darkGlass,2.8,1.42,-1.46,interior);
+ box(.045,.12,.06,neonMat,2.55,1.55,-1.37,interior);
+ // Jendela tinggi di sisi kanan dengan mullion.
+ box(.06,1.8,1.35,glassMat,2.88,1.75,.65,interior);
+ box(.08,1.9,.07,chrome,2.82,1.75,.65,interior);
+ box(.08,.07,1.42,chrome,2.82,1.75,.65,interior);
+ // Pot tanaman dan daun berbentuk cluster.
+ function interiorPlant(px,pz){
+  cyl(.24,.3,.38,woodMat,px,.34,pz,interior);
+  cyl(.035,.045,.7,trunk,px,.82,pz,interior);
+  for(let n=0;n<7;n++){
+   const leaf=new THREE.Mesh(new THREE.SphereGeometry(.22,8,7),plantMat);
+   leaf.position.set(px+Math.sin(n*2.4)*.2,1.12+(n%3)*.13,pz+Math.cos(n*2.4)*.2);
+   leaf.scale.set(.65,1.5,.65);interior.add(leaf);
+  }
+ }
+ interiorPlant(-2.35,1.95);interiorPlant(2.25,2.15);
+ // Plafon dan lampu panel hangat.
+ box(6,.16,6,mat(0xdddcd7),0,3.18,0,interior);
+ for(const [lx,lz] of [[-1.8,-1.4],[1.8,-1.4],[-1.8,1.4],[1.8,1.4],[0,0]]){
+  box(.9,.045,.42,insideLight,lx,3.08,lz,interior);
+ }
+ // Karpet area tunggu dan meja kecil dekoratif.
+ box(2.35,.025,1.65,mat(0x59616a),1.35,.17,.95,interior);
+ box(.42,.08,.42,woodLight,1.65,.68,-.05,interior);
+ box(.3,.08,.3,plantMat,1.65,.76,-.05,interior);
  interactiveBuildings.push({x,z,w,d,exterior:g,interior,hinge,doorX:x-.6,doorZ:z+d/2+.2});
  addSolidCircle(x,z,Math.max(w,d)*.57);
  return g;
