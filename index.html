@@ -153,8 +153,9 @@ const glassMat=new THREE.MeshPhysicalMaterial({color:0x4f8196,roughness:.2,metal
 const darkGlass=new THREE.MeshStandardMaterial({color:0x263d4d,roughness:.25,metalness:.35});
 const roofMat=mat(0x555e65),metalMat=mat(0x4c555c,.45,.65),neonMat=new THREE.MeshStandardMaterial({color:0x67d9e8,emissive:0x167b91,emissiveIntensity:1.1});
 const interactiveBuildings=[];
-const CITY_BUILDING_URL='https://mint.gg/free-3d-models/download/realistic-city-building.glb';
+const CITY_BUILDING_URL='/api/city-building';
 const cityBuildingLoader=new GLTFLoader();
+cityBuildingLoader.setCrossOrigin('anonymous');
 let cityBuildingAssetPromise=null;
 function loadCityBuildingAsset(){
  if(!cityBuildingAssetPromise)cityBuildingAssetPromise=cityBuildingLoader.loadAsync(CITY_BUILDING_URL);
