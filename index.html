@@ -278,7 +278,7 @@ status.textContent='Memuat animasi natural…';
  }catch(animationError){console.error('VRMA locomotion:',animationError);status.textContent='Serafina online · animasi cadangan';reply.textContent='Sebagian animasi gagal dimuat. Mode cadangan tetap aktif.';if(idleAction)idleAction.play();}
 })();
 },undefined,error=>{console.error(error);status.textContent='Model gagal dimuat';reply.textContent='Gagal memuat VRM. Periksa koneksi dan akses file Raw GitHub.'});
-function setLocomotion(name){if(!mixer)return;const next=name==='run'?runAction:name==='walk'?walkAction:idleAction;if(!next||locomotionState===name)return;const current=locomotionState==='run'?runAction:locomotionState==='walk'?walkAction:idleAction;next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(.22).play();if(current&&current!==next)current.fadeOut(.22);locomotionState=name;}
+function setLocomotion(name,scale=1){if(!mixer)return;const next=name==='run'?runAction:name==='walk'?walkAction:idleAction;if(!next)return;const current=locomotionState==='run'?runAction:locomotionState==='walk'?walkAction:idleAction;if(locomotionState!==name){next.reset().setEffectiveTimeScale(scale).setEffectiveWeight(1).fadeIn(.22).play();if(current&&current!==next)current.fadeOut(.22);locomotionState=name;}else next.setEffectiveTimeScale(scale);}
 function say(message){reply.textContent=message}
 window.mood=name=>{moodName=name;moodUntil=performance.now()+6500;const labels={happy:'Ceria',relaxed:'Santai',surprised:'Terkejut',sad:'Sedih'};say('Ekspresi Serafina: '+(labels[name]||'normal')+'.');};
 window.toggleChat=()=>document.querySelector('#chatPanel').classList.toggle('open');
@@ -359,7 +359,7 @@ function animate(){
  }
  if(vrm){
   if(!moving&&(active==='walk'||active==='run')){active='';actionUntil=0;setLocomotion('idle');vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);}
-  if(moving&&(active==='walk'||active==='run')){const desired=sprinting?'run':'walk';if(active!==desired)active=desired;setLocomotion(desired);}
+  if(moving&&(active==='walk'||active==='run')){const desired=sprinting?'run':'walk';if(active!==desired)active=desired;const cadence=THREE.MathUtils.clamp(inputStrength*(desired==='run'?1.12:1),.65,1.3);setLocomotion(desired,cadence);}
   if(moving){
    if(active!=='crouch'&&active!=='prone'&&active!=='lie'&&active!=='crawl'&&active!=='walk'&&active!=='run'){active=sprinting?'run':'walk';actionStarted=now;actionUntil=now+600000;setLocomotion(active);}
    // Arah gerak mengikuti arah kamera di bidang horizontal, bukan camera.rotation.y.
@@ -439,7 +439,7 @@ function animate(){
     if(leftArm)leftArm.rotation.x-=Math.sin(t*6.4)*.18*fade;
    }
   }else{
-   if(active){active='';if(idleAction){idleAction.reset();idleAction.fadeIn(.45).play();}}
+   if(active){active='';setLocomotion('idle');}
    vrm.scene.position.y=terrainHeight(vrm.scene.position.x,vrm.scene.position.z);vrm.scene.rotation.x=0;
    if(vrm.expressionManager?.getExpression('happy'))vrm.expressionManager.setValue('happy',0);
   }
